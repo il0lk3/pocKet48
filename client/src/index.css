@@ -2398,3 +2398,15 @@ select.form-input,
   font-weight: 600;
   color: var(--color-text-muted);
 }
+
+.tx-actions-col,
+.tx-actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tx-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}

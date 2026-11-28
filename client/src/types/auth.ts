@@ -38,9 +38,11 @@ export interface Transaction {
     id: string;
     name: string;
     type?: TransactionType;
+    isActive?: boolean;
   };
   note?: string | null;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CreateTransactionInput {
@@ -50,6 +52,8 @@ export interface CreateTransactionInput {
   transactionDate: string;
   note?: string;
 }
+
+export type UpdateTransactionInput = CreateTransactionInput;
 
 export interface ApiSuccessResponse<T> {
   data: T;

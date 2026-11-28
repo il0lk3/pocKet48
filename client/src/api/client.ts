@@ -5,6 +5,7 @@ import type {
   CreateCategoryInput,
   CreateTransactionInput,
   Transaction,
+  UpdateTransactionInput,
   User,
 } from '../types/auth';
 
@@ -162,11 +163,33 @@ export const transactionsApi = {
     return Array.isArray(result) ? result : [];
   },
 
+  async getById(id: string): Promise<Transaction> {
+    return apiRequest<Transaction>(`/api/transactions/${id}`, {
+      method: 'GET',
+    });
+  },
+
   async create(input: CreateTransactionInput): Promise<Transaction> {
     return apiRequest<Transaction>('/api/transactions', {
       method: 'POST',
       body: JSON.stringify(input),
     });
+  },
+
+  async update(id: string, input: UpdateTransactionInput): Promise<Transaction> {
+    return apiRequest<Transaction>(`/api/transactions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async remove(id: string): Promise<{ id: string; deleted: boolean }> {
+    return apiRequest<{ id: string; deleted: boolean }>(
+      `/api/transactions/${id}`,
+      {
+        method: 'DELETE',
+      }
+    );
   },
 };
 
