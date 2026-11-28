@@ -155,7 +155,7 @@ describe('F-09b (TEST-40): Monthly Summary UI — Totals, Category Breakdown & M
       '฿5000.00'
     );
 
-    const monthInput = screen.getByLabelText(/month/i) as HTMLInputElement;
+    const monthInput = screen.getByLabelText(/^month$/i) as HTMLInputElement;
     fireEvent.change(monthInput, { target: { value: '2026-09' } });
 
     await waitFor(() => {

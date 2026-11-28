@@ -4,6 +4,7 @@ import type {
   Category,
   CreateCategoryInput,
   CreateTransactionInput,
+  MonthlySummary,
   Transaction,
   UpdateTransactionInput,
   User,
@@ -206,5 +207,16 @@ export const adminUsersApi = {
       method: 'PATCH',
       body: JSON.stringify({ isActive }),
     });
+  },
+};
+
+export const summaryApi = {
+  async getByMonth(month: string): Promise<MonthlySummary> {
+    return apiRequest<MonthlySummary>(
+      `/api/summary?month=${encodeURIComponent(month)}`,
+      {
+        method: 'GET',
+      }
+    );
   },
 };
