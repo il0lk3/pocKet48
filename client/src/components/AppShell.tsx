@@ -9,6 +9,7 @@ import {
   PlusIcon,
   TagIcon,
   UserIcon,
+  BalanceIcon,
   LogoutIcon,
   MenuIcon,
   CloseIcon,
@@ -96,6 +97,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     >
                       <PlusIcon size={15} className="nav-icon" />
                       <span>Record Transaction</span>
+                    </NavLink>
+                    <NavLink
+                      to="/summary"
+                      onClick={() => setIsMobileNavOpen(false)}
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? 'active' : ''}`
+                      }
+                    >
+                      <BalanceIcon size={15} className="nav-icon" />
+                      <span>Monthly Summary</span>
                     </NavLink>
                   </>
                 )}

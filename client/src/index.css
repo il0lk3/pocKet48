@@ -2410,3 +2410,54 @@ select.form-input,
   align-items: center;
   gap: 0.45rem;
 }
+
+/* ==========================================================================
+   Monthly Summary Controls & Breakdown Bars (F-09b)
+   ========================================================================== */
+.summary-month-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 185px;
+}
+
+.summary-month-bar .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0;
+}
+
+.summary-month-input {
+  min-width: 175px;
+}
+
+.summary-share-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.summary-share-bar {
+  flex: 1;
+  min-width: 80px;
+  max-width: 160px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(175, 140, 247, 0.16);
+  overflow: hidden;
+}
+
+.summary-share-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f472b6 0%, #8b5cf6 100%);
+}
+
+.summary-share-text {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  min-width: 44px;
+  text-align: right;
+}

@@ -55,6 +55,25 @@ export interface CreateTransactionInput {
 
 export type UpdateTransactionInput = CreateTransactionInput;
 
+export interface CategoryExpenseBreakdown {
+  categoryId: string;
+  categoryName: string;
+  totalSatang: number;
+  total: number;
+  transactionCount: number;
+}
+
+export interface MonthlySummary {
+  month: string;
+  totalIncome: number;
+  totalExpense: number;
+  balance: number;
+  totalIncomeSatang: number;
+  totalExpenseSatang: number;
+  balanceSatang: number;
+  expenseByCategory: CategoryExpenseBreakdown[];
+}
+
 export interface ApiSuccessResponse<T> {
   data: T;
 }

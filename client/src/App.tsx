@@ -5,6 +5,7 @@ import { AmbianceProvider } from './context/AmbianceContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
 import { TransactionsPage } from './pages/TransactionsPage';
+import { SummaryPage } from './pages/SummaryPage';
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -61,6 +62,15 @@ export const AppRoutes: React.FC = () => {
         element={
           <ProtectedRoute allowedRoles={['USER']}>
             <TransactionsPage isEditMode />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/summary"
+        element={
+          <ProtectedRoute allowedRoles={['USER']}>
+            <SummaryPage />
           </ProtectedRoute>
         }
       />
