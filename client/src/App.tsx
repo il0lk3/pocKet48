@@ -57,6 +57,15 @@ export const AppRoutes: React.FC = () => {
       />
 
       <Route
+        path="/transactions/:id/edit"
+        element={
+          <ProtectedRoute allowedRoles={['USER']}>
+            <TransactionsPage isEditMode />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
         path="/admin/categories"
         element={
           <ProtectedRoute allowedRoles={['ADMINISTRATOR']}>
