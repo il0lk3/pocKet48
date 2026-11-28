@@ -298,7 +298,10 @@ export const TransactionsPage: React.FC<{
       };
 
       if (isEditMode && editId) {
-        await transactionsApi.update(editId, payload);
+        const updated = await transactionsApi.update(editId, payload);
+        setTransactions((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
         navigate('/transactions');
       } else {
         const created = await transactionsApi.create(payload);

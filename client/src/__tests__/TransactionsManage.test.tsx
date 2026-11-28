@@ -144,10 +144,12 @@ describe('F-07b (TEST-27): Manage a Transaction UI — Edit Form & Delete Confir
     // Second submit succeeds via PUT /api/transactions/tx-edit-1
     await user.click(screen.getByRole('button', { name: /update transaction/i }));
 
-    const updatedRow = await screen.findByTestId('transaction-row');
-    expect(updatedRow).toHaveTextContent('฿185.75');
-    expect(updatedRow).toHaveTextContent('Updated taxi fare');
-    expect(updatedRow).toHaveTextContent('Transportation');
+    await waitFor(() => {
+      const updatedRow = screen.getByTestId('transaction-row');
+      expect(updatedRow).toHaveTextContent('฿185.75');
+      expect(updatedRow).toHaveTextContent('Updated taxi fare');
+      expect(updatedRow).toHaveTextContent('Transportation');
+    });
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/transactions/tx-edit-1'),
