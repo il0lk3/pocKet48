@@ -2,7 +2,7 @@
 
 **Course:** CPE334 — Lab 6 (Part A: UAT Preparation & Safe Handoff)  
 **Product Team:** Pocket48 (`@Achikan`, `@il0lk3`)  
-**Partner UAT Team:** `[TBD — update once paired]`  
+**Partner UAT Team:** **No mercy** — ปทิตญา แก้ววิเชียร (`67070505220`, `@lmaybelgracel`), ภัทร์ธิดาวดี อุ่นคำ (`67070505225`, `@phatthidawadi`)  
 **Linked Issue:** `#49`  
 **Related UAT Cases:** `docs/labs/lab-06/uat-plan.md` (`#48`, `UAT-01`–`UAT-05`)
 
