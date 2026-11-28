@@ -6,6 +6,7 @@ import type {
   CreateTransactionInput,
   MonthlySummary,
   Transaction,
+  TransactionType,
   UpdateTransactionInput,
   User,
 } from '../types/auth';
@@ -156,9 +157,21 @@ export const categoriesApi = {
   },
 };
 
+export interface TransactionFilterParams {
+  month?: string;
+  type?: TransactionType;
+  categoryId?: string;
+}
+
 export const transactionsApi = {
-  async list(): Promise<Transaction[]> {
-    const result = await apiRequest<Transaction[]>('/api/transactions', {
+  async list(filters?: TransactionFilterParams): Promise<Transaction[]> {
+    const params = new URLSearchParams();
+    if (filters?.month) params.set('month', filters.month);
+    if (filters?.type) params.set('type', filters.type);
+    if (filters?.categoryId) params.set('categoryId', filters.categoryId);
+    const qs = params.toString();
+    const path = qs ? `/api/transactions?${qs}` : '/api/transactions';
+    const result = await apiRequest<Transaction[]>(path, {
       method: 'GET',
     });
     return Array.isArray(result) ? result : [];

@@ -2461,3 +2461,33 @@ select.form-input,
   min-width: 44px;
   text-align: right;
 }
+
+.filter-bar-card {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+}
+
+.filter-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.9rem;
+  align-items: end;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.filter-actions {
+  display: flex;
+  align-items: center;
+  padding-bottom: 0.15rem;
+}
+
+@media (max-width: 760px) {
+  .filter-bar-grid {
+    grid-template-columns: 1fr;
+  }
+}
