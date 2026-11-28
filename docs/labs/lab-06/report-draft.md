@@ -11,9 +11,9 @@
 ### Product Team (Pocket48)
 | Field | Value |
 |---|---|
-| **Team Name** | `pocKet48` |
-| **Student 1** | Achiraya Inta (`[Student ID]`, GitHub: `@Achikan`) |
-| **Student 2** | Kantawan `[Last Name]` (`[Student ID]`, GitHub: `@il0lk3`) |
+| **Team Name** | `แพรและแพรว` (`Pocket48`) |
+| **Student 1** | Achiraya Inta (`67070505229`, GitHub: `@Achikan`) |
+| **Student 2** | Thanakorn Pahunrat (`67070505217`, GitHub: `@il0lk3`) |
 | **Repository URL** | `https://github.com/il0lk3/pocKet48` |
 | **Sprint 1 Scope** | `F-01`–`F-05` (`FR-01`–`FR-07`, `BR-01`–`BR-05`, `BR-07`, `BR-10`, `NFR-01`–`NFR-03`) per `docs/sprints/sprint-1/contracts.md` v1.2 |
 | **Tested Release Tag / Commit** | `lab5-final` (`298cfa78e0e5aebf730f63c71131702608871695`) |
@@ -39,7 +39,7 @@
 | **Part A** | Sprint 1 UAT Plan (`UAT-01`–`UAT-05`) & Safe Handoff (`#48`, `#49`) | `[p. TBD]` | `E-A01`, `E-A02` |
 | **Part B** | Independent UAT Execution on Partner App (`No mercy`, `#50`) | `[p. TBD]` | `E-B01`–`E-B04` |
 | **Part C** | Outgoing Defect Reports (`#50`) & Incoming Findings Triage (`#51`) | `[p. TBD]` | `E-C01`–`E-C02` |
-| **Part D** | Resolution (RED/GREEN, PR/CI/Redeploy) & Independent Retest (`#52`, `#53`, `#55+`) | `[p. TBD]` | `E-D01`–`E-D05` |
+| **Part D** | Resolution (RED/GREEN, PR/CI/Redeploy) & Independent Retest (`#52`, `#53`, `[Defect Issue #TBD]`) | `[p. TBD]` | `E-D01`–`E-D05` |
 | **Summary** | Version Table, Contribution Table, AI-Use Declaration & Known Limitations | `[p. TBD]` | — |
 
 ---
@@ -78,7 +78,7 @@
 
 ---
 
-## 6. Part D — Resolution, RED/GREEN & Independent Retest (`#52`, `#53`, `#55+`)
+## 6. Part D — Resolution, RED/GREEN & Independent Retest (`#52`, `#53`, `[Defect Issue #TBD]`)
 
 ### 6.1 Correction & Regression Evidence (Our Product / Controlled Exercise)
 - **RED Test (`E-D01`):** `[Test file, test name, command, commit SHA, actual failing output]`
@@ -104,8 +104,8 @@
 ### 7.2 Team Contribution Table
 | Member | Product Team Responsibilities | UAT Team Responsibilities | Review & Docs |
 |---|---|---|---|
-| **Achiraya (`@Achikan`)** | UAT Plan (`#48`), Triage (`#51`), Partner Retest Coord (`#52`) | Partner UAT Execution (`#50`), Review (`#53`) | PR reviews, Report compilation (`#54`) |
-| **Karn (`@il0lk3`)** | Safe Handoff (`#49`), Defect Fix / CI (`#55+`) | Partner UAT Execution (`#50`), Retest Lead (`#53`) | PR reviews, Report compilation (`#54`) |
+| **Achiraya Inta (`@Achikan`)** | Authored `#48` (PR `#55`), `#49` (PR `#76`), `#50` template (PR `#80`), `#54` draft (PR `#82`); Triage (`#51`), Partner Retest Coord (`#52`) | Partner UAT Execution (`#50`), Review (`#53`) | PR reviews, Report compilation (`#54`) |
+| **Thanakorn Pahunrat (`@il0lk3`)** | Reviewed Lab 6 PRs (`#55`, `#76`, `#80`, `#82`, incl. `CHANGES_REQUESTED -> APPROVED` on PR `#55`); Defect Fix / CI (`[Defect Issue #TBD]`) | Partner UAT Execution (`#50`), Retest Lead (`#53`) | PR reviews, Report compilation (`#54`) |
 
 ### 7.3 AI-Use Declaration
 - `[Declare AI assistant usage for drafting test cases, review checklists, and formatting; confirm all code, commands, and UAT execution results were verified by team members]`
