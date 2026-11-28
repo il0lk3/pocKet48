@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { TransactionType } from '@prisma/client';
+import { Prisma, TransactionType } from '@prisma/client';
 import { prisma } from '../db';
 import { requireRole } from '../middleware/auth';
 import {
@@ -8,19 +8,63 @@ import {
   validateCategoryMatch,
   validateNote,
 } from '../utils/transactionValidation';
+import { validateMonthParam } from '../utils/summaryCalculation';
 
 export const transactionsRouter = Router();
 
 // Transactions routes require authenticated USER (AC-05-03, BR-07)
 transactionsRouter.use(requireRole(['USER']));
 
-// GET /api/transactions — List user's own transactions (F-03, AC-03-01, AC-03-02, TEST-08, TEST-15)
+// GET /api/transactions — List user's own transactions with optional filters (F-03, F-08, FR-11)
 transactionsRouter.get('/', async (req: Request, res: Response) => {
+  const { month, type, categoryId } = req.query;
+  const where: Prisma.TransactionWhereInput = {
+    userId: req.user!.id,
+  };
+
+  if (month !== undefined && month !== '') {
+    const monthValidation = validateMonthParam(month);
+    if (!monthValidation.valid || !monthValidation.value) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: monthValidation.error || 'Invalid month filter.',
+        },
+      });
+    }
+    where.transactionDate = {
+      gte: monthValidation.value.startDate,
+      lte: monthValidation.value.endDate,
+    };
+  }
+
+  if (type !== undefined && type !== '') {
+    if (type !== TransactionType.INCOME && type !== TransactionType.EXPENSE) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Transaction type filter must be INCOME or EXPENSE.',
+        },
+      });
+    }
+    where.type = type;
+  }
+
+  if (categoryId !== undefined && categoryId !== '') {
+    if (typeof categoryId !== 'string' || !categoryId.trim()) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid categoryId filter.',
+        },
+      });
+    }
+    where.categoryId = categoryId.trim();
+  }
+
   try {
     const transactions = await prisma.transaction.findMany({
-      where: {
-        userId: req.user!.id,
-      },
+      where,
       orderBy: [
         { transactionDate: 'desc' },
         { createdAt: 'desc' },

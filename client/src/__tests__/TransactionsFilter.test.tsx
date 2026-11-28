@@ -130,7 +130,7 @@ describe('F-08 (TEST-34 UI): Filter Transactions UI — Month, Type, Category & 
     ).toBeInTheDocument();
 
     // Click Clear Filters -> restores full list
-    const clearBtn = screen.getByRole('button', { name: /clear filters/i });
+    const clearBtn = screen.getAllByRole('button', { name: /clear filters/i })[0];
     await user.click(clearBtn);
 
     await waitFor(() => {

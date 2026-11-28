@@ -71,6 +71,12 @@ export const TransactionsPage: React.FC<{
   );
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
+  // Filter bar state (F-08)
+  const [filterMonth, setFilterMonth] = useState<string>('');
+  const [filterType, setFilterType] = useState<'' | TransactionType>('');
+  const [filterCategoryId, setFilterCategoryId] = useState<string>('');
+  const [isFiltering, setIsFiltering] = useState<boolean>(false);
+
   // Form state
   const [type, setType] = useState<TransactionType>('EXPENSE');
   const [amount, setAmount] = useState<string>('');
@@ -137,6 +143,78 @@ export const TransactionsPage: React.FC<{
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [confirmDeleteTx]);
+
+  const applyFilters = useCallback(
+    async (
+      nextMonth: string,
+      nextType: '' | TransactionType,
+      nextCategoryId: string
+    ) => {
+      setIsFiltering(true);
+      setLoadError(null);
+      try {
+        const filtered = await transactionsApi.list({
+          month: nextMonth || undefined,
+          type: nextType || undefined,
+          categoryId: nextCategoryId || undefined,
+        });
+        setTransactions(filtered);
+      } catch (err) {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to filter transactions.';
+        setLoadError(message);
+      } finally {
+        setIsFiltering(false);
+      }
+    },
+    []
+  );
+
+  const handleFilterMonthChange = (nextMonth: string) => {
+    setFilterMonth(nextMonth);
+    void applyFilters(nextMonth, filterType, filterCategoryId);
+  };
+
+  const handleFilterTypeChange = (nextType: '' | TransactionType) => {
+    setFilterType(nextType);
+    const matchingCat =
+      nextType && filterCategoryId
+        ? categories.find(
+            (c) => c.id === filterCategoryId && c.type === nextType
+          )
+        : true;
+    const nextCatId = matchingCat ? filterCategoryId : '';
+    if (!matchingCat) {
+      setFilterCategoryId('');
+    }
+    void applyFilters(filterMonth, nextType, nextCatId);
+  };
+
+  const handleFilterCategoryChange = (nextCategoryId: string) => {
+    setFilterCategoryId(nextCategoryId);
+    void applyFilters(filterMonth, filterType, nextCategoryId);
+  };
+
+  const handleClearFilters = () => {
+    setFilterMonth('');
+    setFilterType('');
+    setFilterCategoryId('');
+    void applyFilters('', '', '');
+  };
+
+  const hasActiveFilters = Boolean(
+    filterMonth || filterType || filterCategoryId
+  );
+
+  const filterCategoryOptions = useMemo(() => {
+    return categories.filter((cat) => {
+      if (cat.isActive === false) return false;
+      if (filterType && cat.type !== filterType) return false;
+      return true;
+    });
+  }, [categories, filterType]);
 
   const filteredCategories = useMemo(() => {
     const activeForType = categories.filter(
@@ -674,7 +752,98 @@ export const TransactionsPage: React.FC<{
             </span>
             <p className="empty-state-text">Loading transactions...</p>
           </div>
-        ) : sortedTransactions.length === 0 ? (
+        ) : (
+          <>
+            <div className="card filter-bar-card">
+              <div className="filter-bar-grid">
+                <div className="filter-field">
+                  <label htmlFor="filter-month" className="form-label">
+                    Month
+                  </label>
+                  <input
+                    id="filter-month"
+                    type="month"
+                    className="form-input"
+                    value={filterMonth}
+                    onChange={(e) => handleFilterMonthChange(e.target.value)}
+                    disabled={isFiltering}
+                  />
+                </div>
+
+                <div className="filter-field">
+                  <label htmlFor="filter-type" className="form-label">
+                    Type
+                  </label>
+                  <select
+                    id="filter-type"
+                    className="form-input form-select-styled"
+                    value={filterType}
+                    onChange={(e) =>
+                      handleFilterTypeChange(
+                        e.target.value as '' | TransactionType
+                      )
+                    }
+                    disabled={isFiltering}
+                  >
+                    <option value="">All Types</option>
+                    <option value="EXPENSE">Expense (EXPENSE)</option>
+                    <option value="INCOME">Income (INCOME)</option>
+                  </select>
+                </div>
+
+                <div className="filter-field">
+                  <label htmlFor="filter-category" className="form-label">
+                    Category
+                  </label>
+                  <select
+                    id="filter-category"
+                    className="form-input form-select-styled"
+                    value={filterCategoryId}
+                    onChange={(e) => handleFilterCategoryChange(e.target.value)}
+                    disabled={isFiltering}
+                  >
+                    <option value="">All Categories</option>
+                    {filterCategoryOptions.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="filter-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleClearFilters}
+                    disabled={!hasActiveFilters || isFiltering}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {sortedTransactions.length === 0 && hasActiveFilters ? (
+              <div className="card empty-state-card">
+                <h2 className="empty-state-title">
+                  No transactions match the selected filters
+                </h2>
+                <p className="empty-state-subtitle">
+                  Try adjusting Month, Type, or Category, or clear filters to
+                  view all records.
+                </p>
+                <div className="empty-state-action">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleClearFilters}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            ) : sortedTransactions.length === 0 ? (
           <div className="card empty-state-card empty-state-card-grand">
             <div className="empty-wallet-graphic-wrapper">
               <CuteWalletIllustration size={130} />
@@ -782,6 +951,8 @@ export const TransactionsPage: React.FC<{
               </table>
             </div>
           </div>
+        )}
+          </>
         )}
 
         {confirmDeleteTx && (
