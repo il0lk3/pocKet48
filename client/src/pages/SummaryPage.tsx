@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, summaryApi } from '../api/client';
+import { ApiError, budgetsApi, summaryApi } from '../api/client';
 import { AppShell } from '../components/AppShell';
 import {
   BalanceIcon,
@@ -11,7 +11,7 @@ import {
   TrendingDownIcon,
   TrendingUpIcon,
 } from '../components/Icons';
-import type { MonthlySummary } from '../types/auth';
+import type { MonthlyBudget, MonthlySummary } from '../types/auth';
 
 export function getBangkokCurrentMonthString(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -53,6 +53,15 @@ export const SummaryPage: React.FC = () => {
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [expenseCategories, setExpenseCategories] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
+  const [budgets, setBudgets] = useState<MonthlyBudget[]>([]);
+  const [budgetCategoryId, setBudgetCategoryId] = useState<string>('');
+  const [budgetAmountInput, setBudgetAmountInput] = useState<string>('');
+  const [budgetError, setBudgetError] = useState<string | null>(null);
+  const [budgetStatus, setBudgetStatus] = useState<string | null>(null);
+  const [isSavingBudget, setIsSavingBudget] = useState<boolean>(false);
 
   const loadSummary = useCallback(async (targetMonth: string) => {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(targetMonth)) {
@@ -63,6 +72,12 @@ export const SummaryPage: React.FC = () => {
     try {
       const data = await summaryApi.getByMonth(targetMonth);
       setSummary(data);
+      setBudgets(Array.isArray(data.budgets) ? data.budgets : []);
+      const cats = Array.isArray(data.expenseCategories)
+        ? data.expenseCategories
+        : [];
+      setExpenseCategories(cats);
+      setBudgetCategoryId((prev) => prev || cats[0]?.id || '');
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -77,6 +92,72 @@ export const SummaryPage: React.FC = () => {
   useEffect(() => {
     void loadSummary(month);
   }, [month, loadSummary]);
+
+  const handleSaveBudget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBudgetError(null);
+    setBudgetStatus(null);
+
+    if (!budgetCategoryId) {
+      setBudgetError('Please select an expense category.');
+      return;
+    }
+
+    const trimmed = budgetAmountInput.trim();
+    if (!trimmed) {
+      setBudgetError('Budget amount is required.');
+      return;
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+      setBudgetError(
+        'Budget amount must be a positive number with at most 2 decimal places.'
+      );
+      return;
+    }
+
+    const numericAmount = Number(trimmed);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 9999999.99) {
+      setBudgetError('Budget amount must be between 0.01 and 9,999,999.99 THB.');
+      return;
+    }
+
+    setIsSavingBudget(true);
+    try {
+      await budgetsApi.upsert({
+        categoryId: budgetCategoryId,
+        month,
+        amount: numericAmount,
+      });
+      setBudgetAmountInput('');
+      setBudgetStatus('Monthly budget saved.');
+      await loadSummary(month);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to save monthly budget.';
+      setBudgetError(message);
+    } finally {
+      setIsSavingBudget(false);
+    }
+  };
+
+  const handleDeleteBudget = async (id: string) => {
+    setBudgetError(null);
+    setBudgetStatus(null);
+    try {
+      await budgetsApi.remove(id);
+      setBudgetStatus('Monthly budget removed.');
+      await loadSummary(month);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to remove monthly budget.';
+      setBudgetError(message);
+    }
+  };
 
   const totalIncomeSatang = summary?.totalIncomeSatang ?? 0;
   const totalExpenseSatang = summary?.totalExpenseSatang ?? 0;
@@ -217,6 +298,7 @@ export const SummaryPage: React.FC = () => {
                         <th scope="col" className="amount-col">
                           Amount (THB)
                         </th>
+                        <th scope="col">Budget</th>
                         <th scope="col">Share</th>
                       </tr>
                     </thead>
@@ -225,6 +307,13 @@ export const SummaryPage: React.FC = () => {
                         const sharePct =
                           totalExpenseSatang > 0
                             ? (item.totalSatang / totalExpenseSatang) * 100
+                            : 0;
+                        const hasBudget =
+                          item.budgetSatang !== null &&
+                          item.budgetSatang !== undefined;
+                        const overSatang =
+                          hasBudget && item.overBudget
+                            ? item.totalSatang - (item.budgetSatang ?? 0)
                             : 0;
                         return (
                           <tr
@@ -241,6 +330,30 @@ export const SummaryPage: React.FC = () => {
                               <span className="amount-text amount-expense">
                                 ฿{formatSatangExact(item.totalSatang)}
                               </span>
+                            </td>
+                            <td>
+                              {hasBudget ? (
+                                <div className="budget-cell-wrap">
+                                  <span className="budget-limit-text">
+                                    ฿{formatSatangExact(item.budgetSatang!)}
+                                  </span>
+                                  {item.overBudget ? (
+                                    <span
+                                      className="budget-warning-badge"
+                                      role="status"
+                                      data-testid="over-budget-badge"
+                                    >
+                                      Over budget by ฿{formatSatangExact(overSatang)}
+                                    </span>
+                                  ) : (
+                                    <span className="budget-ok-badge">
+                                      Within budget
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-muted">—</span>
+                              )}
                             </td>
                             <td>
                               <div className="summary-share-wrap">
@@ -260,6 +373,132 @@ export const SummaryPage: React.FC = () => {
                           </tr>
                         );
                       })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div
+              className="card table-card table-card-stage"
+              aria-labelledby="budgets-heading"
+            >
+              <div className="table-header-title">
+                <h2 id="budgets-heading" className="section-title">
+                  Monthly Budgets ({month})
+                </h2>
+              </div>
+
+              <form
+                className="budget-form-grid"
+                onSubmit={handleSaveBudget}
+                noValidate
+              >
+                <div className="form-group">
+                  <label htmlFor="budget-category" className="form-label">
+                    Expense Category
+                  </label>
+                  <select
+                    id="budget-category"
+                    name="categoryId"
+                    className="form-input"
+                    value={budgetCategoryId}
+                    onChange={(e) => setBudgetCategoryId(e.target.value)}
+                    disabled={expenseCategories.length === 0 || isSavingBudget}
+                  >
+                    {expenseCategories.length === 0 ? (
+                      <option value="">No active expense categories</option>
+                    ) : (
+                      expenseCategories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="budget-amount" className="form-label">
+                    Monthly Budget (THB)
+                  </label>
+                  <input
+                    id="budget-amount"
+                    name="amount"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="e.g. 3000.00"
+                    className="form-input"
+                    value={budgetAmountInput}
+                    onChange={(e) => setBudgetAmountInput(e.target.value)}
+                    disabled={isSavingBudget}
+                  />
+                </div>
+
+                <div className="budget-form-actions">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={isSavingBudget || expenseCategories.length === 0}
+                  >
+                    {isSavingBudget ? 'Saving...' : 'Save Budget'}
+                  </button>
+                </div>
+              </form>
+
+              {budgetError && (
+                <div className="alert alert-error" role="alert">
+                  {budgetError}
+                </div>
+              )}
+
+              {budgetStatus && (
+                <div className="alert alert-success" role="status">
+                  {budgetStatus}
+                </div>
+              )}
+
+              {budgets.length === 0 ? (
+                <p className="empty-state-text">
+                  No monthly budgets configured for {month}.
+                </p>
+              ) : (
+                <div className="table-responsive">
+                  <table className="data-table" aria-label="Monthly Budgets">
+                    <thead>
+                      <tr>
+                        <th scope="col">Category</th>
+                        <th scope="col" className="amount-col">
+                          Budget (THB)
+                        </th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {budgets.map((b) => (
+                        <tr key={b.id} data-testid="budget-row">
+                          <td className="category-cell">
+                            <span className="category-pill">
+                              {b.categoryName}
+                            </span>
+                          </td>
+                          <td className="amount-col">
+                            <span className="amount-text">
+                              ฿{formatSatangExact(b.amountSatang)}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => void handleDeleteBudget(b.id)}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>

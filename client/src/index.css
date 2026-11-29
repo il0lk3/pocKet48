@@ -2492,6 +2492,52 @@ select.form-input,
   }
 }
 
+/* Monthly Budgets & Over-budget Warnings (F-13) */
+.budget-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.budget-form-actions {
+  display: flex;
+  align-items: center;
+}
+
+.budget-cell-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.budget-limit-text {
+  font-weight: 600;
+}
+
+.budget-warning-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  background-color: #b91c1c;
+}
+
+.budget-ok-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #065f46;
+  background-color: #d1fae5;
+}
+
 /* F-15 (NFR-09): 375px mobile viewport overflow hardening */
 @media (max-width: 640px) {
   .table-header-title {
