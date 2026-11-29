@@ -1,9 +1,9 @@
 # Software Requirements Specification: Pocket48
 
-**Version:** 1.1 (Updated for Project Deliverable 2 — Sprint 2 Completion & Sprint 3 Progress)  
+**Version:** 1.2 (Updated for Lab 7 Adaptive Maintenance — `CR-L7-01` / Issue `#112`)  
 **Project:** Pocket48, CPE 334 Group Project (Section 1, Team `แพรและแพรว`)  
 **Theme:** Personal Money and Expense Logging System (`User` / `Administrator`)  
-**Baseline Tag:** `lab5-final` (Sprint 1 deployed) · **Contracts Tag:** `sprint2-contracts-v0.1`
+**Baseline Tag:** `lab5-final` (Sprint 1 deployed) · **Accepted Sprint 1:** `main @ 482ab69` · **Pre-Change Tag:** `deliverable2-rc` (`6c1efc6`)
 
 ## Revision History
 
@@ -11,7 +11,8 @@
 |---|---|---|---|---|
 | 0.1 | 10 Nov 2026 | Team | Initial baseline SRS (FR-01..FR-16, BR-01..BR-10, NFR-01..NFR-09, A-01..Q-02) | Deliverable 1 baseline (`#1`) |
 | 1.0 | 14 Nov 2026 | `@il0lk3` / `@Achikan` | Finalized Sprint 1 baseline & verified scope against `group_work_specs.docx` | Issue `#3` review (`PR #25`) |
-| 1.1 | 29 Nov 2026 | `@il0lk3` / Pending `@Achikan` | Resolved `Q-01`; recorded approved Sprint 2 & Lab 5 decisions (`D-07`–`D-13`) without altering baseline FR/BR/NFR IDs | Deliverable 2 Part D (`#70`) |
+| 1.1 | 29 Nov 2026 | `@il0lk3` / `@Achikan` | Resolved `Q-01`; recorded approved Sprint 2 & Lab 5 decisions (`D-07`–`D-13`) without altering baseline FR/BR/NFR IDs | Deliverable 2 Part D (`#70`, PR `#85`) |
+| 1.2 | 29 Nov 2026 | `@il0lk3` / Pending `@Achikan` | Extended `BR-01` with `BR-01a` (mandatory audit note `>= 5` trimmed chars for `EXPENSE >= 10,000.00 THB`) and `BR-01b` (per-user `50,000.00 THB/day` cumulative `EXPENSE` cap in `Asia/Bangkok`) plus Decision `D-14` prior to code implementation | Lab 7 Adaptive Maintenance `CR-L7-01` (`#112`) |
 
 ---
 
@@ -75,7 +76,9 @@ Accounts are created by the idempotent seed (`server/prisma/seed.ts`). Self-regi
 
 | ID | Rule |
 |---|---|
-| BR-01 | A transaction amount must be greater than 0, have at most 2 decimal places, and not exceed 9,999,999.99 THB. |
+| BR-01 | A transaction amount must be greater than 0, have at most 2 decimal places, and not exceed 9,999,999.99 THB (with `EXPENSE` further bounded by `BR-01a` and `BR-01b` per Lab 7 `CR-L7-01`). |
+| BR-01a | *(Lab 7 `CR-L7-01` / `#112`)* Any `EXPENSE` transaction with `amount >= 10,000.00 THB` (`>= 1,000,000` satang) must include a non-empty trimmed `note` of 5 to 200 characters. `EXPENSE <= 9,999.99 THB` and all `INCOME` transactions keep `note` optional. |
+| BR-01b | *(Lab 7 `CR-L7-01` / `#112`)* A User's cumulative `EXPENSE` total on a single `transactionDate` (`YYYY-MM-DD`, `Asia/Bangkok`) must not exceed `50,000.00 THB` (`5,000,000` satang), computed per `userId` in exact `BigInt` satang (excluding the edited transaction itself on `PUT /api/transactions/:id`). `INCOME` is exempt. |
 | BR-02 | A transaction must use an active category whose type equals the transaction type (an expense cannot use an income category). |
 | BR-03 | A transaction date cannot be later than today (`Asia/Bangkok`). |
 | BR-04 | A User can read, change, or delete only their own transactions. A request for another user's transaction returns "not found" (`404`) and no data. |
@@ -119,5 +122,6 @@ Accounts are created by the idempotent seed (`server/prisma/seed.ts`). Self-regi
 | D-11 | Decision | **Admin self-deactivation guard (Sprint 2 `#56`):** Administrators attempting `PATCH /api/admin/users/:id` with `{ "isActive": false }` on their own account are refused (`400`) to prevent system lock-out. | Decided (v1.1) |
 | D-12 | Decision | **Category rename & inactive visibility (Sprint 2 `#56`):** Renaming updates `categories.name` in place so old transactions reflect the new name via `categoryId`. `GET /api/categories` stays active-only (`AC-04-04`); `GET /api/categories?includeInactive=true` is restricted to `ADMINISTRATOR` (`USER` gets `403`). | Decided (v1.1) |
 | D-13 | Decision | **Production release & visibility (Lab 5 `#21`):** Deployed as a unified single-container image on GCP Cloud Run (`s90606c10`, `asia-southeast1`) backed by Cloud SQL PostgreSQL 16, Secret Manager, and keyless WIF CI/CD; `GET /api/health` and UI footer expose public `version` and `commit` SHA. | Decided (v1.1) |
+| D-14 | Decision | **High-value expense audit & daily expense cap (Lab 7 `CR-L7-01` / `#112`):** `EXPENSE >= 10,000.00 THB` requires a trimmed audit `note` (`5..200` chars, `BR-01a`); per-user cumulative daily `EXPENSE` is capped at `50,000.00 THB` (`5,000,000n` satang, `BR-01b`) using existing `[userId, transactionDate]` index with self-exclusion on `PUT /api/transactions/:id`. Historical data needs no migration; `INCOME` keeps full `9,999,999.99 THB` bound. | Decided (v1.2) |
 | Q-01 | Question | Does the Sprint 1 example in `group_work_specs.docx` for this theme require something this draft omits? | Answered: verified complete in Deliverable 1 & Lab 6 UAT (`PR #25`, `PR #55`) |
 | Q-02 | Question | Should a deactivated category stay visible on old transactions? | Answered: yes (`BR-02` restricts new use; `D-07` allows editing unchanged category) |

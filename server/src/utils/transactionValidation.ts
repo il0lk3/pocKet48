@@ -178,3 +178,67 @@ export function validateNote(note: unknown): ValidationResult<string | null> {
     value: note,
   };
 }
+
+// Lab 7 CR-L7-01 (#112): High-Value Expense Audit Note (BR-01a) & Per-User Daily Cumulative Expense Cap (BR-01b)
+export const HIGH_VALUE_EXPENSE_THRESHOLD_SATANG = 1_000_000n; // 10,000.00 THB
+export const HIGH_VALUE_NOTE_MIN_LENGTH = 5;
+export const DAILY_EXPENSE_CAP_SATANG = 5_000_000n; // 50,000.00 THB
+
+export function formatSatangWithCommas(satang: bigint): string {
+  const negative = satang < 0n;
+  const abs = negative ? -satang : satang;
+  const baht = abs / 100n;
+  const frac = (abs % 100n).toString().padStart(2, '0');
+  const bahtWithCommas = baht.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${negative ? '-' : ''}${bahtWithCommas}.${frac}`;
+}
+
+/**
+ * Validates BR-01a (Lab 7 CR-L7-01):
+ * - EXPENSE >= 10,000.00 THB (1,000,000 satang) requires a trimmed note of at least 5 characters.
+ * - EXPENSE <= 9,999.99 THB and all INCOME transactions keep note optional.
+ */
+export function validateHighValueExpenseNote(
+  type: TransactionType,
+  amountSatang: bigint,
+  note: string | null
+): ValidationResult {
+  if (type === TransactionType.EXPENSE && amountSatang >= HIGH_VALUE_EXPENSE_THRESHOLD_SATANG) {
+    const trimmed = (note ?? '').trim();
+    if (trimmed.length < HIGH_VALUE_NOTE_MIN_LENGTH) {
+      return {
+        valid: false,
+        error: `Expenses of ฿${formatSatangWithCommas(HIGH_VALUE_EXPENSE_THRESHOLD_SATANG)} or more require a note of at least ${HIGH_VALUE_NOTE_MIN_LENGTH} characters.`,
+      };
+    }
+  }
+  return { valid: true };
+}
+
+/**
+ * Validates BR-01b (Lab 7 CR-L7-01):
+ * - Cumulative per-user EXPENSE on a single Asia/Bangkok calendar date must not exceed 50,000.00 THB (5,000,000 satang).
+ */
+export function validateDailyExpenseCap(
+  existingDayExpenseSatang: bigint,
+  newExpenseSatang: bigint,
+  transactionDate: string
+): ValidationResult<{ remainingSatang: bigint }> {
+  const projectedTotal = existingDayExpenseSatang + newExpenseSatang;
+  if (projectedTotal > DAILY_EXPENSE_CAP_SATANG) {
+    const remaining =
+      existingDayExpenseSatang >= DAILY_EXPENSE_CAP_SATANG
+        ? 0n
+        : DAILY_EXPENSE_CAP_SATANG - existingDayExpenseSatang;
+    return {
+      valid: false,
+      error: `Daily expense limit of ฿${formatSatangWithCommas(DAILY_EXPENSE_CAP_SATANG)} exceeded for ${transactionDate}. Remaining allowance: ฿${formatSatangWithCommas(remaining)}.`,
+    };
+  }
+  return {
+    valid: true,
+    value: {
+      remainingSatang: DAILY_EXPENSE_CAP_SATANG - projectedTotal,
+    },
+  };
+}
