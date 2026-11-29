@@ -2330,3 +2330,235 @@ select.form-input,
     font-size: 0.78rem;
   }
 }
+
+
+/* ==========================================================================
+   Confirmation Modal & Account Administration Controls (Sprint 2)
+   ========================================================================== */
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.confirm-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 1.5px solid rgba(175, 140, 247, 0.25);
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+.confirm-modal-card p {
+  margin: 0.65rem 0 1.25rem;
+  color: var(--color-text-muted);
+  line-height: 1.55;
+  font-size: 0.94rem;
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.65rem 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-danger-outline {
+  border-color: rgba(225, 29, 72, 0.35);
+  color: #be123c;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: rgba(255, 228, 235, 0.65);
+}
+
+.self-indicator {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.tx-actions-col,
+.tx-actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tx-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* ==========================================================================
+   Monthly Summary Controls & Breakdown Bars (F-09b)
+   ========================================================================== */
+.summary-month-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 185px;
+}
+
+.summary-month-bar .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0;
+}
+
+.summary-month-input {
+  min-width: 175px;
+}
+
+.summary-share-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.summary-share-bar {
+  flex: 1;
+  min-width: 80px;
+  max-width: 160px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(175, 140, 247, 0.16);
+  overflow: hidden;
+}
+
+.summary-share-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f472b6 0%, #8b5cf6 100%);
+}
+
+.summary-share-text {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  min-width: 44px;
+  text-align: right;
+}
+
+.filter-bar-card {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+}
+
+.filter-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.9rem;
+  align-items: end;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.filter-actions {
+  display: flex;
+  align-items: center;
+  padding-bottom: 0.15rem;
+}
+
+@media (max-width: 760px) {
+  .filter-bar-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Monthly Budgets & Over-budget Warnings (F-13) */
+.budget-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.budget-form-actions {
+  display: flex;
+  align-items: center;
+}
+
+.budget-cell-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.budget-limit-text {
+  font-weight: 600;
+}
+
+.budget-warning-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  background-color: #b91c1c;
+}
+
+.budget-ok-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #065f46;
+  background-color: #d1fae5;
+}
+
+/* F-15 (NFR-09): 375px mobile viewport overflow hardening */
+@media (max-width: 640px) {
+  .table-header-title {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .summary-month-bar,
+  .summary-month-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .page-header-actions,
+  .form-actions {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+}

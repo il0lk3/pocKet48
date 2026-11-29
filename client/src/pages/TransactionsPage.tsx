@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, categoriesApi, transactionsApi } from '../api/client';
 import { AppShell } from '../components/AppShell';
 import type { Category, Transaction, TransactionType } from '../types/auth';
@@ -47,16 +47,35 @@ interface FieldErrors {
   note?: string;
 }
 
-export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
-  isNewMode = false,
-}) => {
+export const TransactionsPage: React.FC<{
+  isNewMode?: boolean;
+  isEditMode?: boolean;
+}> = ({ isNewMode = false, isEditMode = false }) => {
   const navigate = useNavigate();
+  const { id: editId } = useParams<{ id: string }>();
+  const isFormMode = isNewMode || isEditMode;
   const todayBangkok = useMemo(() => getBangkokTodayDateString(), []);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
+  const [notFoundError, setNotFoundError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  // Delete confirmation dialog state
+  const [confirmDeleteTx, setConfirmDeleteTx] = useState<Transaction | null>(
+    null
+  );
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+
+  // Filter bar state (F-08)
+  const [filterMonth, setFilterMonth] = useState<string>('');
+  const [filterType, setFilterType] = useState<'' | TransactionType>('');
+  const [filterCategoryId, setFilterCategoryId] = useState<string>('');
+  const [isFiltering, setIsFiltering] = useState<boolean>(false);
 
   // Form state
   const [type, setType] = useState<TransactionType>('EXPENSE');
@@ -71,23 +90,47 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
   const loadData = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
+    setNotFoundError(null);
+    setFormError(null);
+    setFieldErrors({});
     try {
-      const [loadedCategories, loadedTransactions] = await Promise.all([
-        categoriesApi.list(),
-        transactionsApi.list(),
-      ]);
-      setCategories(loadedCategories);
-      setTransactions(loadedTransactions);
+      if (isEditMode && editId) {
+        const [loadedCategories, loadedTx] = await Promise.all([
+          categoriesApi.list(),
+          transactionsApi.getById(editId),
+        ]);
+        setCategories(loadedCategories);
+        setEditingTransaction(loadedTx);
+        setType(loadedTx.type);
+        setCategoryId(loadedTx.categoryId || loadedTx.category?.id || '');
+        setAmount(formatAmountTHB(loadedTx));
+        setTransactionDate(loadedTx.transactionDate);
+        setNote(loadedTx.note ?? '');
+      } else {
+        const [loadedCategories, loadedTransactions] = await Promise.all([
+          categoriesApi.list(),
+          transactionsApi.list(),
+        ]);
+        setCategories(loadedCategories);
+        setTransactions(loadedTransactions);
+        setFilterMonth('');
+        setFilterType('');
+        setFilterCategoryId('');
+      }
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to load transactions and categories.';
-      setLoadError(message);
+      if (isEditMode && err instanceof ApiError && err.status === 404) {
+        setNotFoundError(err.message || 'Transaction not found');
+      } else {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to load transactions and categories.';
+        setLoadError(message);
+      }
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isEditMode, editId]);
 
   useEffect(() => {
     void loadData();
@@ -109,16 +152,118 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
     }
   }, [isNewMode, resetFormState]);
 
-  const filteredCategories = useMemo(
-    () =>
-      categories.filter(
-        (cat) => cat.type === type && cat.isActive !== false
-      ),
-    [categories, type]
+  useEffect(() => {
+    if (!confirmDeleteTx) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setConfirmDeleteTx(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDeleteTx]);
+
+  const applyFilters = useCallback(
+    async (
+      nextMonth: string,
+      nextType: '' | TransactionType,
+      nextCategoryId: string
+    ) => {
+      setIsFiltering(true);
+      setLoadError(null);
+      try {
+        const filtered = await transactionsApi.list({
+          month: nextMonth || undefined,
+          type: nextType || undefined,
+          categoryId: nextCategoryId || undefined,
+        });
+        setTransactions(filtered);
+      } catch (err) {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to filter transactions.';
+        setLoadError(message);
+      } finally {
+        setIsFiltering(false);
+      }
+    },
+    []
   );
 
-  // Keep categoryId synchronized with available active categories for the selected type
+  const handleFilterMonthChange = (nextMonth: string) => {
+    setFilterMonth(nextMonth);
+    void applyFilters(nextMonth, filterType, filterCategoryId);
+  };
+
+  const handleFilterTypeChange = (nextType: '' | TransactionType) => {
+    setFilterType(nextType);
+    const matchingCat =
+      nextType && filterCategoryId
+        ? categories.find(
+            (c) => c.id === filterCategoryId && c.type === nextType
+          )
+        : true;
+    const nextCatId = matchingCat ? filterCategoryId : '';
+    if (!matchingCat) {
+      setFilterCategoryId('');
+    }
+    void applyFilters(filterMonth, nextType, nextCatId);
+  };
+
+  const handleFilterCategoryChange = (nextCategoryId: string) => {
+    setFilterCategoryId(nextCategoryId);
+    void applyFilters(filterMonth, filterType, nextCategoryId);
+  };
+
+  const handleClearFilters = () => {
+    setFilterMonth('');
+    setFilterType('');
+    setFilterCategoryId('');
+    void applyFilters('', '', '');
+  };
+
+  const hasActiveFilters = Boolean(
+    filterMonth || filterType || filterCategoryId
+  );
+
+  const filterCategoryOptions = useMemo(() => {
+    return categories.filter((cat) => {
+      if (cat.isActive === false) return false;
+      if (filterType && cat.type !== filterType) return false;
+      return true;
+    });
+  }, [categories, filterType]);
+
+  const filteredCategories = useMemo(() => {
+    const activeForType = categories.filter(
+      (cat) => cat.type === type && cat.isActive !== false
+    );
+    // Decision D-07: In edit mode, preserve the transaction's own deactivated category as selectable
+    if (
+      isEditMode &&
+      editingTransaction?.category &&
+      (editingTransaction.category.type ?? editingTransaction.type) === type &&
+      !activeForType.some((cat) => cat.id === editingTransaction.category!.id)
+    ) {
+      return [
+        {
+          id: editingTransaction.category.id,
+          name: `${editingTransaction.category.name} (Inactive)`,
+          type,
+          isActive: false,
+        },
+        ...activeForType,
+      ];
+    }
+    return activeForType;
+  }, [categories, type, isEditMode, editingTransaction]);
+
+  // Keep categoryId synchronized with available categories for the selected type
   useEffect(() => {
+    if (isEditMode && isLoading) {
+      return;
+    }
     if (filteredCategories.length === 0) {
       setCategoryId('');
       return;
@@ -127,7 +272,7 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
     if (!stillValid) {
       setCategoryId(filteredCategories[0].id);
     }
-  }, [filteredCategories, categoryId]);
+  }, [filteredCategories, categoryId, isEditMode, isLoading]);
 
   const categoryById = useMemo(() => {
     const map = new Map<string, Category>();
@@ -241,38 +386,74 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
     try {
       const numericAmount = Number(amount.trim());
       const trimmedNote = note.trim();
-      const created = await transactionsApi.create({
+      const payload = {
         type,
         amount: numericAmount,
         categoryId,
         transactionDate,
         ...(trimmedNote ? { note: trimmedNote } : {}),
-      });
-
-      const enrichedTransaction: Transaction = {
-        ...created,
-        category:
-          created.category ??
-          (categoryById.get(created.categoryId)
-            ? {
-                id: created.categoryId,
-                name: categoryById.get(created.categoryId)!.name,
-                type: categoryById.get(created.categoryId)!.type,
-              }
-            : undefined),
       };
 
-      setTransactions((prev) => [enrichedTransaction, ...prev]);
-      resetFormState();
-      navigate('/transactions');
+      if (isEditMode && editId) {
+        const updated = await transactionsApi.update(editId, payload);
+        setTransactions((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
+        navigate('/transactions');
+      } else {
+        const created = await transactionsApi.create(payload);
+
+        const enrichedTransaction: Transaction = {
+          ...created,
+          category:
+            created.category ??
+            (categoryById.get(created.categoryId)
+              ? {
+                  id: created.categoryId,
+                  name: categoryById.get(created.categoryId)!.name,
+                  type: categoryById.get(created.categoryId)!.type,
+                }
+              : undefined),
+        };
+
+        setTransactions((prev) => [enrichedTransaction, ...prev]);
+        resetFormState();
+        navigate('/transactions');
+      }
     } catch (err) {
       const message =
         err instanceof ApiError
           ? err.message
-          : 'Failed to record transaction. Please check your inputs.';
+          : isEditMode
+            ? 'Failed to update transaction. Please check your inputs.'
+            : 'Failed to record transaction. Please check your inputs.';
       setFormError(message);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteTx) return;
+    setIsDeleting(true);
+    setLoadError(null);
+    setStatusMessage(null);
+    try {
+      await transactionsApi.remove(confirmDeleteTx.id);
+      setTransactions((prev) =>
+        prev.filter((item) => item.id !== confirmDeleteTx.id)
+      );
+      setStatusMessage('Transaction deleted permanently.');
+      setConfirmDeleteTx(null);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Failed to delete transaction.';
+      setLoadError(message);
+      setConfirmDeleteTx(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -286,20 +467,39 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
               <span className="idol-tag-text">Personal Ledger</span>
             </div>
             <h1 id="transactions-heading" className="page-title">
-              {isNewMode ? 'Record Transaction' : 'My Transactions'}
+              {isEditMode
+                ? 'Edit Transaction'
+                : isNewMode
+                  ? 'Record Transaction'
+                  : 'My Transactions'}
             </h1>
             <p className="page-subtitle">
-              {isNewMode
-                ? 'Record your income or expense with pastel elegance and precision.'
-                : 'Track your money flow with gentle pastel aesthetics and financial discipline.'}
+              {isEditMode
+                ? 'Update your recorded income or expense with full validation.'
+                : isNewMode
+                  ? 'Record your income or expense with pastel elegance and precision.'
+                  : 'Track your money flow with gentle pastel aesthetics and financial discipline.'}
             </p>
           </div>
 
-          {!isNewMode && (
-            <Link to="/transactions/new" className="btn btn-primary btn-record-header">
-              <PlusIcon size={16} />
-              <span>Record Transaction</span>
-            </Link>
+          {!isFormMode && (
+            <div className="tx-actions-group">
+              <a
+                href={transactionsApi.getExportCsvUrl({
+                  month: filterMonth || undefined,
+                  type: filterType || undefined,
+                  categoryId: filterCategoryId || undefined,
+                })}
+                download
+                className="btn btn-secondary"
+              >
+                Export CSV
+              </a>
+              <Link to="/transactions/new" className="btn btn-primary btn-record-header">
+                <PlusIcon size={16} />
+                <span>Record Transaction</span>
+              </Link>
+            </div>
           )}
         </div>
 
@@ -309,8 +509,14 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
           </div>
         )}
 
+        {statusMessage && (
+          <div className="alert alert-success" role="status">
+            {statusMessage}
+          </div>
+        )}
+
         {/* Financial KPI Cards in Pastel Palette */}
-        {!isNewMode && (
+        {!isFormMode && (
           <div className="idol-stats-grid">
             <div className="stat-card stat-income">
               <div className="stat-card-header">
@@ -355,13 +561,29 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
           </div>
         )}
 
-        {isNewMode ? (
+        {isEditMode && notFoundError ? (
+          <div className="card empty-state-card">
+            <h2 className="empty-state-title">Transaction Not Found</h2>
+            <p className="empty-state-subtitle">
+              This entry does not exist or you do not have permission to view it.
+            </p>
+            <div className="empty-state-action">
+              <Link to="/transactions" className="btn btn-primary">
+                Back to My Transactions
+              </Link>
+            </div>
+          </div>
+        ) : isFormMode ? (
           <div className="card form-card form-card-stage">
             <div className="card-stage-accent" />
             <div className="card-header-styled">
-              <h2 className="card-title">New Entry Details</h2>
+              <h2 className="card-title">
+                {isEditMode ? 'Edit Entry Details' : 'New Entry Details'}
+              </h2>
               <span className="card-subtitle-note">
-                Record today's cash flow
+                {isEditMode
+                  ? 'Modify fields and save changes'
+                  : "Record today's cash flow"}
               </span>
             </div>
 
@@ -429,6 +651,10 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                       categoryId: undefined,
                     }));
                   }}
+                  aria-invalid={Boolean(fieldErrors.categoryId)}
+                  aria-describedby={
+                    fieldErrors.categoryId ? 'category-error' : undefined
+                  }
                   className="form-input form-select-styled"
                   disabled={isSubmitting || filteredCategories.length === 0}
                   required
@@ -446,7 +672,9 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                   )}
                 </select>
                 {fieldErrors.categoryId && (
-                  <p className="field-error">{fieldErrors.categoryId}</p>
+                  <p id="category-error" aria-live="polite" className="field-error">
+                    {fieldErrors.categoryId}
+                  </p>
                 )}
               </div>
 
@@ -464,6 +692,10 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                     placeholder="e.g., 120.50"
                     className="form-input amount-field"
                     value={amount}
+                    aria-invalid={Boolean(fieldErrors.amount)}
+                    aria-describedby={
+                      fieldErrors.amount ? 'amount-error' : undefined
+                    }
                     onChange={(e) => {
                       setAmount(e.target.value);
                       setFieldErrors((prev) => ({
@@ -475,7 +707,9 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                   />
                 </div>
                 {fieldErrors.amount && (
-                  <p className="field-error">{fieldErrors.amount}</p>
+                  <p id="amount-error" aria-live="polite" className="field-error">
+                    {fieldErrors.amount}
+                  </p>
                 )}
               </div>
 
@@ -503,13 +737,25 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                   maxDate={todayBangkok}
                   disabled={isSubmitting}
                   required
+                  ariaInvalid={Boolean(fieldErrors.transactionDate)}
+                  ariaDescribedBy={
+                    fieldErrors.transactionDate
+                      ? 'transaction-date-error'
+                      : undefined
+                  }
                 />
 
                 <span className="field-helper-caption">
                   Asia/Bangkok timezone standard • Max today (cannot record future date)
                 </span>
                 {fieldErrors.transactionDate && (
-                  <p className="field-error">{fieldErrors.transactionDate}</p>
+                  <p
+                    id="transaction-date-error"
+                    aria-live="polite"
+                    className="field-error"
+                  >
+                    {fieldErrors.transactionDate}
+                  </p>
                 )}
               </div>
 
@@ -545,7 +791,13 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                   disabled={isSubmitting}
                 >
                   <SparkleIcon size={16} />
-                  <span>{isSubmitting ? 'Saving...' : 'Save Transaction'}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Saving...'
+                      : isEditMode
+                        ? 'Update Transaction'
+                        : 'Save Transaction'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -557,7 +809,98 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
             </span>
             <p className="empty-state-text">Loading transactions...</p>
           </div>
-        ) : sortedTransactions.length === 0 ? (
+        ) : (
+          <>
+            <div className="card filter-bar-card">
+              <div className="filter-bar-grid">
+                <div className="filter-field">
+                  <label htmlFor="filter-month" className="form-label">
+                    Month
+                  </label>
+                  <input
+                    id="filter-month"
+                    type="month"
+                    className="form-input"
+                    value={filterMonth}
+                    onChange={(e) => handleFilterMonthChange(e.target.value)}
+                    disabled={isFiltering}
+                  />
+                </div>
+
+                <div className="filter-field">
+                  <label htmlFor="filter-type" className="form-label">
+                    Type
+                  </label>
+                  <select
+                    id="filter-type"
+                    className="form-input form-select-styled"
+                    value={filterType}
+                    onChange={(e) =>
+                      handleFilterTypeChange(
+                        e.target.value as '' | TransactionType
+                      )
+                    }
+                    disabled={isFiltering}
+                  >
+                    <option value="">All Types</option>
+                    <option value="EXPENSE">Expense (EXPENSE)</option>
+                    <option value="INCOME">Income (INCOME)</option>
+                  </select>
+                </div>
+
+                <div className="filter-field">
+                  <label htmlFor="filter-category" className="form-label">
+                    Category
+                  </label>
+                  <select
+                    id="filter-category"
+                    className="form-input form-select-styled"
+                    value={filterCategoryId}
+                    onChange={(e) => handleFilterCategoryChange(e.target.value)}
+                    disabled={isFiltering}
+                  >
+                    <option value="">All Categories</option>
+                    {filterCategoryOptions.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="filter-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleClearFilters}
+                    disabled={!hasActiveFilters || isFiltering}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {sortedTransactions.length === 0 && hasActiveFilters ? (
+              <div className="card empty-state-card">
+                <h2 className="empty-state-title">
+                  No transactions match the selected filters
+                </h2>
+                <p className="empty-state-subtitle">
+                  Try adjusting Month, Type, or Category, or clear filters to
+                  view all records.
+                </p>
+                <div className="empty-state-action">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleClearFilters}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            ) : sortedTransactions.length === 0 ? (
           <div className="card empty-state-card empty-state-card-grand">
             <div className="empty-wallet-graphic-wrapper">
               <CuteWalletIllustration size={130} />
@@ -592,6 +935,9 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                     <th scope="col" className="amount-col">
                       Amount (THB)
                     </th>
+                    <th scope="col" className="tx-actions-col">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -601,6 +947,7 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                       categoryById.get(tx.categoryId)?.name ??
                       'Uncategorized';
                     const formattedAmount = formatAmountTHB(tx);
+                    const rowLabel = tx.note || categoryName;
                     return (
                       <tr key={tx.id} data-testid="transaction-row">
                         <td className="date-cell">{tx.transactionDate}</td>
@@ -635,11 +982,80 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                             ฿{formattedAmount}
                           </span>
                         </td>
+                        <td className="tx-actions-cell">
+                          <div className="tx-actions-group">
+                            <Link
+                              to={`/transactions/${tx.id}/edit`}
+                              className="btn btn-secondary btn-sm"
+                              aria-label={`Edit transaction ${rowLabel}`}
+                            >
+                              Edit
+                            </Link>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm btn-danger-outline"
+                              aria-label={`Delete transaction ${rowLabel}`}
+                              onClick={() => setConfirmDeleteTx(tx)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+          </>
+        )}
+
+        {confirmDeleteTx && (
+          <div
+            className="confirm-modal-backdrop"
+            role="presentation"
+            onClick={() => !isDeleting && setConfirmDeleteTx(null)}
+          >
+            <div
+              className="confirm-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-delete-tx-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 id="confirm-delete-tx-title" className="section-title">
+                Confirm Delete Transaction
+              </h2>
+              <p>
+                Permanently delete this{' '}
+                <strong>{confirmDeleteTx.type}</strong> of{' '}
+                <strong>฿{formatAmountTHB(confirmDeleteTx)}</strong> (
+                {confirmDeleteTx.category?.name ??
+                  categoryById.get(confirmDeleteTx.categoryId)?.name ??
+                  'Uncategorized'}
+                , {confirmDeleteTx.transactionDate})? This action cannot be
+                undone.
+              </p>
+              <div className="confirm-modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setConfirmDeleteTx(null)}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={isDeleting}
+                  onClick={() => void handleConfirmDelete()}
+                >
+                  {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                </button>
+              </div>
             </div>
           </div>
         )}

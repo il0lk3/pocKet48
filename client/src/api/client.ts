@@ -1,9 +1,15 @@
 import type {
+  AdminUserAccount,
   ApiErrorPayload,
   Category,
   CreateCategoryInput,
   CreateTransactionInput,
+  MonthlyBudget,
+  MonthlySummary,
   Transaction,
+  TransactionType,
+  UpdateTransactionInput,
+  UpsertBudgetInput,
   User,
 } from '../types/auth';
 
@@ -138,8 +144,11 @@ export const authApi = {
 };
 
 export const categoriesApi = {
-  async list(): Promise<Category[]> {
-    const result = await apiRequest<Category[]>('/api/categories', {
+  async list(options?: { includeInactive?: boolean }): Promise<Category[]> {
+    const path = options?.includeInactive
+      ? '/api/categories?includeInactive=true'
+      : '/api/categories';
+    const result = await apiRequest<Category[]>(path, {
       method: 'GET',
     });
     return Array.isArray(result) ? result : [];
@@ -151,20 +160,129 @@ export const categoriesApi = {
       body: JSON.stringify(input),
     });
   },
+
+  async update(
+    id: string,
+    input: { name?: string; isActive?: boolean }
+  ): Promise<Category> {
+    return apiRequest<Category>(`/api/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
 };
 
+export interface TransactionFilterParams {
+  month?: string;
+  type?: TransactionType;
+  categoryId?: string;
+}
+
 export const transactionsApi = {
-  async list(): Promise<Transaction[]> {
-    const result = await apiRequest<Transaction[]>('/api/transactions', {
+  getExportCsvUrl(filters?: TransactionFilterParams): string {
+    const baseUrl = getApiBaseUrl();
+    const params = new URLSearchParams();
+    if (filters?.month) params.set('month', filters.month);
+    if (filters?.type) params.set('type', filters.type);
+    if (filters?.categoryId) params.set('categoryId', filters.categoryId);
+    const qs = params.toString();
+    const path = qs
+      ? `/api/transactions/export.csv?${qs}`
+      : '/api/transactions/export.csv';
+    return `${baseUrl}${path}`;
+  },
+
+  async list(filters?: TransactionFilterParams): Promise<Transaction[]> {
+    const params = new URLSearchParams();
+    if (filters?.month) params.set('month', filters.month);
+    if (filters?.type) params.set('type', filters.type);
+    if (filters?.categoryId) params.set('categoryId', filters.categoryId);
+    const qs = params.toString();
+    const path = qs ? `/api/transactions?${qs}` : '/api/transactions';
+    const result = await apiRequest<Transaction[]>(path, {
       method: 'GET',
     });
     return Array.isArray(result) ? result : [];
+  },
+
+  async getById(id: string): Promise<Transaction> {
+    return apiRequest<Transaction>(`/api/transactions/${id}`, {
+      method: 'GET',
+    });
   },
 
   async create(input: CreateTransactionInput): Promise<Transaction> {
     return apiRequest<Transaction>('/api/transactions', {
       method: 'POST',
       body: JSON.stringify(input),
+    });
+  },
+
+  async update(id: string, input: UpdateTransactionInput): Promise<Transaction> {
+    return apiRequest<Transaction>(`/api/transactions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async remove(id: string): Promise<{ id: string; deleted: boolean }> {
+    return apiRequest<{ id: string; deleted: boolean }>(
+      `/api/transactions/${id}`,
+      {
+        method: 'DELETE',
+      }
+    );
+  },
+};
+
+export const adminUsersApi = {
+  async list(): Promise<AdminUserAccount[]> {
+    const result = await apiRequest<AdminUserAccount[]>('/api/admin/users', {
+      method: 'GET',
+    });
+    return Array.isArray(result) ? result : [];
+  },
+
+  async updateStatus(id: string, isActive: boolean): Promise<AdminUserAccount> {
+    return apiRequest<AdminUserAccount>(`/api/admin/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    });
+  },
+};
+
+export const summaryApi = {
+  async getByMonth(month: string): Promise<MonthlySummary> {
+    return apiRequest<MonthlySummary>(
+      `/api/summary?month=${encodeURIComponent(month)}`,
+      {
+        method: 'GET',
+      }
+    );
+  },
+};
+
+export const budgetsApi = {
+  async listByMonth(month: string): Promise<MonthlyBudget[]> {
+    const result = await apiRequest<MonthlyBudget[]>(
+      `/api/budgets?month=${encodeURIComponent(month)}`,
+      {
+        method: 'GET',
+      }
+    );
+    return Array.isArray(result) ? result : [];
+  },
+
+  async upsert(input: UpsertBudgetInput): Promise<MonthlyBudget> {
+    return apiRequest<MonthlyBudget>('/api/budgets', {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async remove(id: string): Promise<{ id: string; deleted: boolean }> {
+    return apiRequest<{ id: string; deleted: boolean }>(`/api/budgets/${id}`, {
+      method: 'DELETE',
     });
   },
 };

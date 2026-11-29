@@ -9,6 +9,11 @@ export interface User {
   role: Role;
 }
 
+export interface AdminUserAccount extends User {
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -33,9 +38,11 @@ export interface Transaction {
     id: string;
     name: string;
     type?: TransactionType;
+    isActive?: boolean;
   };
   note?: string | null;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CreateTransactionInput {
@@ -44,6 +51,50 @@ export interface CreateTransactionInput {
   categoryId: string;
   transactionDate: string;
   note?: string;
+}
+
+export type UpdateTransactionInput = CreateTransactionInput;
+
+export interface CategoryExpenseBreakdown {
+  categoryId: string;
+  categoryName: string;
+  totalSatang: number;
+  total: number;
+  transactionCount: number;
+  budgetSatang?: number | null;
+  budget?: number | null;
+  remainingSatang?: number | null;
+  overBudget?: boolean;
+}
+
+export interface MonthlyBudget {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  month: string;
+  amount: number;
+  amountSatang: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UpsertBudgetInput {
+  categoryId: string;
+  month: string;
+  amount: number;
+}
+
+export interface MonthlySummary {
+  month: string;
+  totalIncome: number;
+  totalExpense: number;
+  balance: number;
+  totalIncomeSatang: number;
+  totalExpenseSatang: number;
+  balanceSatang: number;
+  expenseByCategory: CategoryExpenseBreakdown[];
+  budgets?: MonthlyBudget[];
+  expenseCategories?: Array<{ id: string; name: string }>;
 }
 
 export interface ApiSuccessResponse<T> {
