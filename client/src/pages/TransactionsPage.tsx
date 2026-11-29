@@ -113,6 +113,9 @@ export const TransactionsPage: React.FC<{
         ]);
         setCategories(loadedCategories);
         setTransactions(loadedTransactions);
+        setFilterMonth('');
+        setFilterType('');
+        setFilterCategoryId('');
       }
     } catch (err) {
       if (isEditMode && err instanceof ApiError && err.status === 404) {
@@ -618,6 +621,10 @@ export const TransactionsPage: React.FC<{
                       categoryId: undefined,
                     }));
                   }}
+                  aria-invalid={Boolean(fieldErrors.categoryId)}
+                  aria-describedby={
+                    fieldErrors.categoryId ? 'category-error' : undefined
+                  }
                   className="form-input form-select-styled"
                   disabled={isSubmitting || filteredCategories.length === 0}
                   required
@@ -635,7 +642,9 @@ export const TransactionsPage: React.FC<{
                   )}
                 </select>
                 {fieldErrors.categoryId && (
-                  <p className="field-error">{fieldErrors.categoryId}</p>
+                  <p id="category-error" aria-live="polite" className="field-error">
+                    {fieldErrors.categoryId}
+                  </p>
                 )}
               </div>
 
@@ -653,6 +662,10 @@ export const TransactionsPage: React.FC<{
                     placeholder="e.g., 120.50"
                     className="form-input amount-field"
                     value={amount}
+                    aria-invalid={Boolean(fieldErrors.amount)}
+                    aria-describedby={
+                      fieldErrors.amount ? 'amount-error' : undefined
+                    }
                     onChange={(e) => {
                       setAmount(e.target.value);
                       setFieldErrors((prev) => ({
@@ -664,7 +677,9 @@ export const TransactionsPage: React.FC<{
                   />
                 </div>
                 {fieldErrors.amount && (
-                  <p className="field-error">{fieldErrors.amount}</p>
+                  <p id="amount-error" aria-live="polite" className="field-error">
+                    {fieldErrors.amount}
+                  </p>
                 )}
               </div>
 
@@ -692,13 +707,25 @@ export const TransactionsPage: React.FC<{
                   maxDate={todayBangkok}
                   disabled={isSubmitting}
                   required
+                  ariaInvalid={Boolean(fieldErrors.transactionDate)}
+                  ariaDescribedBy={
+                    fieldErrors.transactionDate
+                      ? 'transaction-date-error'
+                      : undefined
+                  }
                 />
 
                 <span className="field-helper-caption">
                   Asia/Bangkok timezone standard • Max today (cannot record future date)
                 </span>
                 {fieldErrors.transactionDate && (
-                  <p className="field-error">{fieldErrors.transactionDate}</p>
+                  <p
+                    id="transaction-date-error"
+                    aria-live="polite"
+                    className="field-error"
+                  >
+                    {fieldErrors.transactionDate}
+                  </p>
                 )}
               </div>
 

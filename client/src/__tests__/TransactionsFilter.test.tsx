@@ -91,9 +91,11 @@ describe('F-08 (TEST-34 UI): Filter Transactions UI — Month, Type, Category & 
       )
       // 3. Filter by type=EXPENSE
       .mockResolvedValueOnce(mockJsonResponse(200, { data: [novFoodTx] }))
-      // 4. Filter by month=2020-01 -> empty []
+      // 4. Filter by categoryId=cat-food
+      .mockResolvedValueOnce(mockJsonResponse(200, { data: [novFoodTx] }))
+      // 5. Filter by month=2020-01 -> empty []
       .mockResolvedValueOnce(mockJsonResponse(200, { data: [] }))
-      // 5. Clear Filters -> reloads unfiltered list
+      // 6. Clear Filters -> reloads unfiltered list
       .mockResolvedValueOnce(
         mockJsonResponse(200, { data: [novFoodTx, novSalaryTx] })
       );
@@ -107,7 +109,8 @@ describe('F-08 (TEST-34 UI): Filter Transactions UI — Month, Type, Category & 
     // Filter controls present with accessible labels
     const monthInput = screen.getByLabelText(/^month$/i);
     const typeSelect = screen.getByLabelText(/^type$/i);
-    expect(screen.getByLabelText(/^category$/i)).toBeInTheDocument();
+    const categorySelect = screen.getByLabelText(/^category$/i);
+    expect(categorySelect).toBeInTheDocument();
 
     // Select Type = EXPENSE
     await user.selectOptions(typeSelect, 'EXPENSE');
@@ -121,6 +124,15 @@ describe('F-08 (TEST-34 UI): Filter Transactions UI — Month, Type, Category & 
       expect.stringContaining('/api/transactions?type=EXPENSE'),
       expect.any(Object)
     );
+
+    // Select Category = Food & Beverage
+    await user.selectOptions(categorySelect, 'cat-food');
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('categoryId=cat-food'),
+        expect.any(Object)
+      );
+    });
 
     // Set Month = 2020-01 -> empty-filter state
     fireEvent.change(monthInput, { target: { value: '2020-01' } });

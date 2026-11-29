@@ -120,7 +120,7 @@ describe('F-12 (TEST-50): Form Usability, Label Association & Accessible Inline 
     expect(amountInput).toHaveAttribute('aria-describedby', 'amount-error');
     const amountErr = document.getElementById('amount-error');
     expect(amountErr).not.toBeNull();
-    expect(amountErr).toHaveAttribute('role', 'alert');
+    expect(amountErr).toHaveAttribute('aria-live', 'polite');
   });
 
   it('AC-12-01 & AC-12-02 (Edit Transaction): locates all inputs by label and sets aria-invalid + aria-describedby on invalid amount', async () => {

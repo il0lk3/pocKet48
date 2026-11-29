@@ -9,6 +9,8 @@ interface GrandCalendarPickerProps {
   maxDate: string; // YYYY-MM-DD
   disabled?: boolean;
   required?: boolean;
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
 }
 
 const EN_MONTHS = [
@@ -44,6 +46,8 @@ export const GrandCalendarPicker: React.FC<GrandCalendarPickerProps> = ({
   maxDate,
   disabled = false,
   required = false,
+  ariaInvalid = false,
+  ariaDescribedBy,
 }) => {
   // Parse initial selected date or fallback to maxDate
   const parsedValue = useMemo(() => {
@@ -203,6 +207,8 @@ export const GrandCalendarPicker: React.FC<GrandCalendarPickerProps> = ({
           lang="en-US"
           max={maxDate}
           value={value}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           required={required}

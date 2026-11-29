@@ -217,6 +217,8 @@ export const AdminCategoriesPage: React.FC = () => {
                   placeholder="e.g., Healthcare"
                   className="form-input"
                   value={name}
+                  aria-invalid={Boolean(nameError)}
+                  aria-describedby={nameError ? 'category-name-error' : undefined}
                   onChange={(e) => {
                     setName(e.target.value);
                     setNameError(null);
@@ -224,7 +226,15 @@ export const AdminCategoriesPage: React.FC = () => {
                   }}
                   disabled={isSubmitting}
                 />
-                {nameError && <p className="field-error">{nameError}</p>}
+                {nameError && (
+                  <p
+                    id="category-name-error"
+                    aria-live="polite"
+                    className="field-error"
+                  >
+                    {nameError}
+                  </p>
+                )}
               </div>
 
               <div className="form-group">
