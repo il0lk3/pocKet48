@@ -136,6 +136,22 @@ export const TransactionsPage: React.FC<{
     void loadData();
   }, [loadData]);
 
+  // DEF-02 (#90): Reset form inputs & validation errors whenever entering /transactions/new
+  const resetFormState = useCallback(() => {
+    setType('EXPENSE');
+    setAmount('');
+    setTransactionDate(todayBangkok);
+    setNote('');
+    setFieldErrors({});
+    setFormError(null);
+  }, [todayBangkok]);
+
+  useEffect(() => {
+    if (isNewMode) {
+      resetFormState();
+    }
+  }, [isNewMode, resetFormState]);
+
   useEffect(() => {
     if (!confirmDeleteTx) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -295,7 +311,7 @@ export const TransactionsPage: React.FC<{
     return {
       totalIncome: (incomeSatang / 100).toFixed(2),
       totalExpense: (expenseSatang / 100).toFixed(2),
-      netBalance: ((incomeSatang - expenseSatang) / 100).toFixed(2),
+      netBalance: (Math.abs(incomeSatang - expenseSatang) / 100).toFixed(2),
       isPositive: incomeSatang >= expenseSatang,
       count: transactions.length,
     };
@@ -401,6 +417,7 @@ export const TransactionsPage: React.FC<{
         };
 
         setTransactions((prev) => [enrichedTransaction, ...prev]);
+        resetFormState();
         navigate('/transactions');
       }
     } catch (err) {
@@ -535,7 +552,7 @@ export const TransactionsPage: React.FC<{
                   summary.isPositive ? 'val-positive' : 'val-negative'
                 }`}
               >
-                {summary.isPositive ? '+' : ''}฿{summary.netBalance}
+                {summary.isPositive ? '+' : '-'}฿{summary.netBalance}
               </div>
               <div className="stat-hint">
                 {summary.count} {summary.count === 1 ? 'transaction' : 'transactions'} logged

@@ -83,7 +83,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
 
 // POST /api/auth/logout (guarded by requireAuth per system-sds.md Section 3.3)
 authRouter.post('/logout', requireAuth, async (req: Request, res: Response) => {
-  const sessionId = req.sessionId || req.signedCookies?.pocket48_session || req.cookies?.pocket48_session;
+  const sessionId = req.sessionId || req.signedCookies?.pocket48_session;
 
   if (sessionId && typeof sessionId === 'string') {
     try {
@@ -95,7 +95,13 @@ authRouter.post('/logout', requireAuth, async (req: Request, res: Response) => {
     }
   }
 
-  res.clearCookie('pocket48_session', { path: '/' });
+  res.clearCookie('pocket48_session', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    signed: true,
+    path: '/',
+  });
 
   return res.status(200).json({
     data: {
