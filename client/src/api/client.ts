@@ -177,6 +177,19 @@ export interface TransactionFilterParams {
 }
 
 export const transactionsApi = {
+  getExportCsvUrl(filters?: TransactionFilterParams): string {
+    const baseUrl = getApiBaseUrl();
+    const params = new URLSearchParams();
+    if (filters?.month) params.set('month', filters.month);
+    if (filters?.type) params.set('type', filters.type);
+    if (filters?.categoryId) params.set('categoryId', filters.categoryId);
+    const qs = params.toString();
+    const path = qs
+      ? `/api/transactions/export.csv?${qs}`
+      : '/api/transactions/export.csv';
+    return `${baseUrl}${path}`;
+  },
+
   async list(filters?: TransactionFilterParams): Promise<Transaction[]> {
     const params = new URLSearchParams();
     if (filters?.month) params.set('month', filters.month);
