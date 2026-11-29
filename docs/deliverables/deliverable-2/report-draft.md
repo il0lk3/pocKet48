@@ -1,6 +1,6 @@
 # CPE334 Project Deliverable 2: Pocket48 (Parts A–E) — Master Draft
 
-> **Status:** `DRAFT` (`#74` / `D2-5`) — Pre-populated with all verified Sprint 1–3 contracts, traceability, TDD excerpts, PR review chains, Change/Defect Register, and Setup Summary. Remaining `[TBD]` fields will be completed immediately after `staging` merges to `main`, Cloud Run deploys, and the final PDF is exported.
+> **Status:** `DRAFT` (`#74` / `D2-5`) — Aligned to the official **CPE334 Deliverable 2 Rubric (Parts A–E, 70 pts)**. Remaining `[TBD]` deployment/page fields will be filled immediately after PR `#105` merges into `staging`, `staging` promotes to `main`, Cloud Run deploys, and the final PDF is exported.
 
 ---
 
@@ -20,45 +20,34 @@
 | **Secret Hygiene** | Zero real passwords, session tokens, or connection strings appear in this document or Git. |
 
 ### Contents & Page Navigation Table
-| Part | Title & Embedded Content | PDF Pages | Evidence IDs |
-|---|---|---|---|
-| **Part A** | Scope, Updated SRS/Features/SDS, Sprint 2 & Sprint 3 Contracts (`AC`, `STS`, `DoD`) | `[p. TBD]` | `E-A01`, `E-A02` |
-| **Part B** | Architecture, Environment Setup Summary, Docker & Prisma Migrations | `[p. TBD]` | `E-B01` |
-| **Part C** | Complete Traceability Matrix (`FR-01`–`FR-16`, `BR-01`–`BR-10`, `NFR-01`–`NFR-09`), 2 Automated Test Excerpts + TDD RED/GREEN Proof, 2 Issue/PR Review Chains | `[p. TBD]` | `E-C01`–`E-C04` |
-| **Part D** | Change/Defect Register (Lab 5, Lab 6 `#89`–`#94`, Maintenance) & Remaining-Work Plan (by 13 Dec 2026) | `[p. TBD]` | `E-D01` |
-| **Part E** | Deployed Release Candidate Version Table, Captioned Program Demonstrations, Readiness Review, Team Contributions & AI-Use Declaration | `[p. TBD]` | `E-E01`–`E-E06` |
+| Part | Title & Embedded Content (Rubric Section 1 & 4.1) | Points | PDF Pages | Evidence IDs |
+|---|---|---:|---|---|
+| **Part A** | Sprint 1 Continuity & Change Status (Accepted Tag/Commit, Continuity Evidence, Approved Baseline Revisions, Change/Defect Register) | 5 | `[p. TBD]` | `E-A01`, `E-A02` |
+| **Part B** | Sprint 2 Contracts (`F-07`–`F-12`), Working Increment, Program Demos, 2 Automated Test Excerpts + TDD RED/GREEN Proof, 2 Issue/PR Review Chains | 25 | `[p. TBD]` | `E-B01`–`E-B05` |
+| **Part C** | Sprint 3 Contracts (`F-13`–`F-15`), Working Progress (`F-14`, `F-13`, `F-15`), & Remaining-Work Plan (by 13 Dec 2026) | 15 | `[p. TBD]` | `E-C01`–`E-C03` |
+| **Part D** | Updated Requirements (`SRS v1.1`, `Features v1.1`, `System SDS v1.1`) & Full Requirements-to-Test Traceability Matrix (`docs/traceability.md v2.1`) | 10 | `[p. TBD]` | `E-D01` |
+| **Part E** | Integrated Release Candidate Version Table, Live `/api/health` & `/api/ready`, Captioned Program Demos, Setup Summary, Readiness Review, Team Contributions & AI-Use | 15 | `[p. TBD]` | `E-E01`–`E-E06` |
 
 ---
 
-## Part A: Updated Scope & Engineering Contracts (Sprint 1–3)
+## Part A: Sprint 1 Continuity & Change Status (5 Points)
 
-### A.1 Baseline Documentation Updates
-- **SRS (`docs/srs.md` `v1.1`):** Clarified `F-07` edit behavior for inactive categories (`D-07`), permanent hard delete (`D-08`), atomic session revocation on user deactivation (`D-09` / `BR-06`), `Asia/Bangkok` month bounds (`D-10`), and self-deactivation guard (`D-11`).
-- **Feature Inventory (`docs/features.md` `v1.1`):** Tracks `F-01`–`F-15` across Sprint 1 (deployed & Lab 6 `Accepted`), Sprint 2 (`F-07`–`F-12`, complete on `staging`), and Sprint 3 (`F-13` Monthly Budgets, `F-14` CSV Export, `F-15` Responsive 375 px).
-- **System-Level SDS (`docs/system-sds.md` `v1.1`):** Updated API routing, Prisma `Budget` schema, `BigInt` satang calculation (`summaryCalculation.ts`), CSV formula-injection neutralization (`csvExport.ts`), and security headers (`DEF-05`, `DEF-06`).
+### A.1 Accepted Sprint 1 Continuity & Approved Baseline Revisions (`E-A01`)
+- **Sprint 1 Accepted Release:** Tag `lab5-final` (`298cfa78e0e5aebf730f63c71131702608871695`, rev `s90606c10-00008-c2z`) → Lab 6 Hotfix Accepted Release `main @ 482ab6942c17cc20b7c77e3f43bca6fb029f1e4b` (rev `s90606c10-00010-6lm`, signed off `Accepted` by Team `No Mercy` on `2026-11-29`, back-merged to `staging` via PR `#100`).
+- **Approved Baseline Revisions (`v1.1`):** Updated `docs/srs.md`, `docs/features.md`, and `docs/system-sds.md` via PR `#85` (`D-07`–`D-12` Sprint 2 decisions, `Budget` schema, `BigInt` satang summary, CSV formula defense, and Lab 6 security headers).
 
-### A.2 Sprint 2 & Sprint 3 Contracts (`AC`, `STS`, `DoD`)
-- **Sprint 2 (`docs/sprints/sprint-2/contracts.md`):** Features `F-07`–`F-12`, Acceptance Criteria `AC-07-01`–`AC-12-03`, Software Test Specification `TEST-20`–`TEST-54` (including `S2-INT` cross-feature integration tests `TEST-52`–`TEST-54`), and `NFR-04` 1,000-row benchmark (`p95 <= 16.3 ms`).
-- **Sprint 3 (`docs/sprints/sprint-3/contracts.md`):** Features `F-13` (Monthly Budgets, `AC-13-01`–`AC-13-05`), `F-14` (CSV Export, `AC-14-01`–`AC-14-04`), and `F-15` (Responsive 375 px, `AC-15-01`–`AC-15-03`), mapped to `TEST-55`–`TEST-66`.
+### A.2 Change & Defect Register (`E-A02`)
+*(Embed complete Change & Defect Register from `docs/deliverables/deliverable-2/change-defect-register-and-plan.md` covering Lab 5 `CHG-01`, Sprint 2 `CHG-02`, and Lab 6 `DEF-01`–`DEF-06` / `#89`–`#94`.)*
 
 ---
 
-## Part B: Architecture & Setup Summary
+## Part B: Sprint 2 Contracts & Working Increment (25 Points)
 
-- **Tech Stack:** React 18 + TypeScript + Vite (`client/`), Node.js 24 + Express + TypeScript (`server/`), PostgreSQL 16 + Prisma ORM 5.x (`server/prisma/schema.prisma`).
-- **Local & Container Setup:**
-  - Copy `.env.example` → `.env` (and `server/.env.example` → `server/.env`); zero secrets committed (`repo_hygiene.test.ts`).
-  - `docker compose up --build` starts `postgres:16-alpine`, runs `npx prisma migrate deploy` (`20261114000000_init` + `20261129000000_add_budgets`), seeds accounts/categories, and serves the unified production image on port `3000`.
-- **CI/CD & Cloud Run:** `.github/workflows/ci-docker.yml` runs offline deploy checks, server & client Vitest suites, Playwright Chromium E2E tests, and Docker build; `.github/workflows/deploy.yml` deploys to GCP Cloud Run (`s90606c10`) via keyless WIF.
+### B.1 Sprint 2 Contracts & Feature Completion (`F-07`–`F-12`, `TEST-20`–`TEST-54`) (`E-B01`)
+- **Contract Reference:** `docs/sprints/sprint-2/contracts.md` (`F-07` Manage Transaction, `F-08` Filter Transactions, `F-09` Monthly Summary & `NFR-04` benchmark `p95 <= 16.3 ms`, `F-10` Category Lifecycle, `F-11` Account Administration, `F-12` Form Usability `NFR-06`, plus `S2-INT` `TEST-52`–`TEST-54`).
+- **Test Results:** Recorded in `docs/sprints/sprint-2/test-results.md` (PR `#101` merged to `staging`).
 
----
-
-## Part C: Traceability, Automated Test Excerpts & Issue/PR Review Chains
-
-### C.1 Full Requirements & Test Traceability Matrix
-*(Embed complete table from `docs/traceability.md` covering all `FR-01`–`FR-16`, `BR-01`–`BR-10`, and `NFR-01`–`NFR-09` with exact final `staging` / `main` status and commit SHAs.)*
-
-### C.2 Automated Test Excerpt #1 — Lab 6 Backend Security & Cookie Integrity (`E-C01`)
+### B.2 Automated Test Excerpt #1 — Lab 6 Backend Security & Cookie Integrity (`E-B02`)
 ```ts
 // server/src/tests/lab6_backend_defects.test.ts (RED 500c884 -> GREEN 5b3f07e)
 it('DEF-01 (#89): rejects raw unsigned and tampered pocket48_session cookies with 401', async () => {
@@ -75,48 +64,73 @@ it('DEF-01 (#89): rejects raw unsigned and tampered pocket48_session cookies wit
   expect(unsignedMe.body.error?.code).toBe('UNAUTHORIZED');
 });
 ```
-- **RED (`500c884`):** `lab6_backend_defects.test.ts` — `3 failed (3)` (`unsignedMe.status: expected 200 to be 401`).
+- **RED (`500c884`):** `lab6_backend_defects.test.ts` — `3 failed (3)`.
 - **GREEN (`5b3f07e`, PR `#95`):** `npm test --prefix server && npm run build --prefix server` — `7 files / 38 passed (0 failed), tsc: 0 errors`.
 
-### C.3 Automated Test Excerpt #2 — Sprint 2 Cross-Feature Integration (`E-C02`)
+### B.3 Automated Test Excerpt #2 — Sprint 2 Cross-Feature Integration (`E-B03`)
 ```ts
-// server/src/tests/sprint2_integration.test.ts (TEST-54 / BR-06)
-it('TEST-54 (F-11 + F-01 + F-09a + F-14): deactivating signed-in user revokes session and blocks financial endpoints & login', async () => {
-  const deactivateRes = await request(app)
-    .patch(`/api/admin/users/${targetUserId}`)
-    .set('Cookie', [adminCookie])
-    .send({ isActive: false });
-  expect(deactivateRes.status).toBe(200);
+// server/src/tests/sprint2_integration.test.ts:248-265 (TEST-54 / BR-06)
+  it('TEST-54: Deactivating a signed-in user revokes access across /me, /transactions, /summary, /export.csv, and /login (BR-06)', async () => {
+    const deactRes = await request(app)
+      .patch(`/api/admin/users/${user2Id}`)
+      .set('Cookie', adminCookie)
+      .send({ isActive: false });
+    expect(deactRes.status).toBe(200);
 
-  expect((await request(app).get('/api/auth/me').set('Cookie', [targetCookie])).status).toBe(401);
-  expect((await request(app).get('/api/summary?month=2026-11').set('Cookie', [targetCookie])).status).toBe(401);
-  expect((await request(app).get('/api/transactions/export.csv').set('Cookie', [targetCookie])).status).toBe(401);
-});
+    expect((await request(app).get('/api/auth/me').set('Cookie', user2Cookie)).status).toBe(401);
+    expect((await request(app).get('/api/transactions').set('Cookie', user2Cookie)).status).toBe(401);
+    expect((await request(app).get('/api/summary?month=2026-11').set('Cookie', user2Cookie)).status).toBe(401);
+    expect((await request(app).get('/api/transactions/export.csv').set('Cookie', user2Cookie)).status).toBe(401);
+
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email: user2Email, password });
+    expect(loginRes.status).toBe(401);
+    expect(loginRes.body.error.message).toBe('Invalid email or password');
+  });
 ```
 - **Command & Result:** `npm test --prefix server` in GitHub Actions CI (`PR #101` → `staging @ 88b0003`) — **All server suites passed (`0 failed`)**.
 
-### C.4 Issue / PR Review Chain #1 — Frontend Lab 6 Hotfix (`#90`–`#92` / PR `#97`) (`E-C03`)
+### B.4 Issue / PR Review Chain #1 — Frontend Lab 6 Hotfix (`#90`–`#92` / PR `#97`) (`E-B04`)
 - **Issues:** `#90` (`DEF-02` Major: stale form/error on `/transactions/new`), `#91` (`DEF-03` Minor: `฿-100.00`), `#92` (`DEF-04` Minor: duplicate `<select>`).
 - **TDD Commits:** `4647278` (`RED`: 3 failed) → `391adba` (`GREEN`: 3 files / 14 passed, `vite build`: 0 errors).
-- **Peer Review (`@il0lk3` — `APPROVED`, 2026-11-29 16:32 ICT, CI Run `#46247426366` green):** Verified `resetFormState()`, `Math.abs(...)` negative sign placement, and `form-select-hidden` class with zero Sprint 2 scope creep → Merged to `main @ 482ab69`.
+- **Peer Review (`@il0lk3` — `APPROVED`, 2026-11-29 16:32 ICT, CI Run `#46247426366` green):** Verified `resetFormState()`, `Math.abs(...)`, and `form-select-hidden` → Merged to `main @ 482ab69`.
 
-### C.5 Issue / PR Review Chain #2 — Sprint 3 Monthly Budgets (`#68` / PR `#102`) (`E-C04`)
+### B.5 Issue / PR Review Chain #2 — Sprint 3 Monthly Budgets (`#68` / PR `#102`) (`E-B05`)
 - **Issue:** `#68` (`F-13` Monthly Budgets with Over-Budget Warning).
-- **Review Cycle (`@il0lk3` — `CHANGES_REQUESTED`, CI Run `#46252136374`):** Identified 3 strict `.toEqual(...)` assertions in `summary.test.ts` (`TEST-35`, `TEST-36`, `TEST-38`) failing on newly added `F-13` fields and suggested boundary polish in `budgets.test.ts` (`TEST-57`).
-- **Resolution (`@Achikan` — commits `d2d3ebb` & `e13581b`):** Updated `summary.test.ts` to `toMatchObject`, added `-10` and `10000000` boundary tests + `prisma.$disconnect()` in `budgets.test.ts`; CI `test-and-docker` turned green → `[TBD: Approved & Merged into staging]`.
+- **Review Cycle (`@il0lk3` — `CHANGES_REQUESTED`, CI Run `#46252136374`):** Identified 3 strict `.toEqual(...)` assertions in `summary.test.ts` (`TEST-35`, `TEST-36`, `TEST-38`) and boundary polish in `budgets.test.ts` (`TEST-57`).
+- **Resolution (`@Achikan` — commits `d2d3ebb` & `e13581b`):** Updated `summary.test.ts` to `toMatchObject`, added `-10` / `10000000` boundary assertions + `prisma.$disconnect()` in `budgets.test.ts`; CI `test-and-docker` green → **Approved & Merged into `staging`**.
 
 ---
 
-## Part D: Change/Defect Register & Remaining-Work Plan (by 13 Dec 2026)
+## Part C: Sprint 3 Contracts & Working Progress (15 Points)
 
-*(Embed `docs/deliverables/deliverable-2/change-defect-register-and-plan.md` updated with final merged PR statuses.)*
+### C.1 Sprint 3 Contracts & Progress (`F-13`, `F-14`, `F-15`) (`E-C01`)
+- **Contract Reference:** `docs/sprints/sprint-3/contracts.md` (`TEST-55`–`TEST-66`).
+- **`F-14` (`#67` CSV Export):** Implemented & tested on `staging` (PR `#99`, `TEST-60`–`TEST-63` `PASS`).
+- **`F-13` (`#68` Monthly Budgets):** **Approved & Merged** into `staging` via PR `#102` (`Budget` Prisma migration, `/api/budgets`, `/api/summary` over-budget warning, `TEST-55`–`TEST-59`).
+- **`F-15` (`#69` Responsive 375 px):** PR `#105` approved (`client/e2e/sprint3-responsive.spec.ts`, `TEST-64`–`TEST-66`), CSS merge conflict resolved (`6ade277`), pending final CI & merge into `staging`.
+
+### C.2 Remaining-Work Plan (Targeting 13 December 2026) (`E-C02`)
+*(Embed Remaining-Work Table from `docs/deliverables/deliverable-2/change-defect-register-and-plan.md`, planned around the 1–11 Dec final exam period.)*
 
 ---
 
-## Part E: Release Candidate Evidence, Program Demos & Readiness Review
+## Part D: Updated Requirements & Test Traceability (10 Points)
 
-### E.1 Version Table & Live `/api/health` Verification (`E-E01`)
-*(Embed from `docs/deliverables/deliverable-2/readiness-review.md` once `staging` → `main` deploys.)*
+### D.1 Current Baseline Specifications (`v1.1`)
+- `docs/srs.md` (`v1.1`), `docs/features.md` (`v1.1`), and `docs/system-sds.md` (`v1.1`) updated via PR `#85`.
+
+### D.2 Full Requirements & Test Traceability Matrix (`E-D01`)
+*(Embed complete matrix from `docs/traceability.md` `v2.1` covering all `FR-01`–`FR-16`, `BR-01`–`BR-10`, and `NFR-01`–`NFR-09`, including baseline changes & coverage status.)*
+
+---
+
+## Part E: Integrated Release Candidate, Setup & Readiness Review (15 Points)
+
+### E.1 Version Table, Live Health & Setup Summary (`E-E01`)
+- **Tech Stack & Setup:** React 18 + Vite + TypeScript, Node 24 + Express + Prisma ORM 5.x, PostgreSQL 16; `docker compose up --build` applies `20261114000000_init` + `20261129000000_add_budgets`; CI/CD via `.github/workflows/ci-docker.yml` and keyless WIF `deploy.yml`.
+- **Deployed Release Evidence:** *(Embed Version Table, `/api/health`, `/api/ready`, and CI/deploy output from `docs/deliverables/deliverable-2/readiness-review.md` once `staging` → `main` deploys.)*
 
 ### E.2 Captioned Program Demonstrations (`E-E02`–`E-E06`)
 - `[TBD: Insert captioned screenshots & API/DB persistence checks after main deploy for:]`
@@ -129,6 +143,6 @@ it('TEST-54 (F-11 + F-01 + F-09a + F-14): deactivating signed-in user revokes se
 ### E.3 Readiness Review, Team Contributions & AI-Use Declaration
 - **Readiness Review:** *(Sync from `docs/deliverables/deliverable-2/readiness-review.md`.)*
 - **Team Contributions:**
-  - **Achiraya Inta (`67070505229`, `@Achikan`):** Sprint 2 `F-07b`, `F-08`, `F-09b`, `F-12`, `S2-INT` (`#66`), Sprint 3 `F-13` (`#68`), `F-15` (`#69`), Traceability Matrix (`#71`), Lab 6 Frontend Hotfix (`#90`–`#92`, PR `#97`), Lab 6 UAT execution & PR reviews (`#95`, `#100`, `#104`, `#107`).
-  - **Thanakorn Pahunrat (`67070505217`, `@il0lk3`):** Sprint 2/3 Contracts (`#56`, `#57`), `F-07a`, `F-09a`, `F-10`, `F-11`, `F-14` (`#67`), Change/Defect Register (`#72`), Lab 6 Backend Hotfix (`#89`, `#93`, `#94`, PR `#95`), Lab 6 UAT execution, retest & PR reviews (`#97`, `#101`, `#102`, `#105`).
+  - **Achiraya Inta (`67070505229`, `@Achikan`):** Sprint 2 `F-07b`, `F-08`, `F-09b`, `F-10` (PR `#87`), `F-12`, `S2-INT` (`#66`, PR `#101`), Sprint 3 `F-14` (`#67`, PR `#99`), `F-13` (`#68`, PR `#102`), `F-15` (`#69`, PR `#105`), Traceability Matrix (`#71`, PR `#103`), Lab 6 Frontend Hotfix (`#90`–`#92`, PR `#97`), Lab 6 UAT execution & PR reviews (`#95`, `#100`, `#104`, `#107`).
+  - **Thanakorn Pahunrat (`67070505217`, `@il0lk3`):** Sprint 2/3 Contracts (`#56`, `#57`, PR `#75`), `SRS`/`Features`/`SDS` `v1.1` (PR `#85`), `F-07a` (PR `#77`), `F-09a` (PR `#78`), `F-11` (PR `#79`), Change/Defect Register (`#72`, PR `#107`), Lab 6 Backend Hotfix (`#89`, `#93`, `#94`, PR `#95`), Back-merge (`PR #100`), Lab 6 UAT execution/retest & PR reviews (`#81`, `#83`, `#86`, `#87`, `#97`, `#98`, `#99`, `#101`, `#102`, `#103`, `#105`).
 - **AI-Use Declaration:** Both team members used Google Antigravity / Gemini AI coding assistant to help draft contracts/tests, troubleshoot CI failures, cross-check PR diffs, and format documentation. Every code change, automated test run, live Cloud Run check, and PR review was independently verified against actual execution outputs by both students. Zero evidence or sign-offs were fabricated.
