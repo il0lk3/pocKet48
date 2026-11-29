@@ -2491,3 +2491,28 @@ select.form-input,
     grid-template-columns: 1fr;
   }
 }
+
+/* F-15 (NFR-09): 375px mobile viewport overflow hardening */
+@media (max-width: 640px) {
+  .table-header-title {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .summary-month-bar,
+  .summary-month-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .page-header-actions,
+  .form-actions {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+}
