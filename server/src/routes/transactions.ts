@@ -9,29 +9,32 @@ import {
   validateNote,
 } from '../utils/transactionValidation';
 import { validateMonthParam } from '../utils/summaryCalculation';
+import { formatTransactionsCsv } from '../utils/csvExport';
 
 export const transactionsRouter = Router();
 
 // Transactions routes require authenticated USER (AC-05-03, BR-07)
 transactionsRouter.use(requireRole(['USER']));
 
-// GET /api/transactions — List user's own transactions with optional filters (F-03, F-08, FR-11)
-transactionsRouter.get('/', async (req: Request, res: Response) => {
-  const { month, type, categoryId } = req.query;
-  const where: Prisma.TransactionWhereInput = {
-    userId: req.user!.id,
-  };
+function buildTransactionFilterWhere(
+  userId: string,
+  query: Request['query']
+):
+  | { ok: true; where: Prisma.TransactionWhereInput; month?: string }
+  | { ok: false; message: string } {
+  const { month, type, categoryId } = query;
+  const where: Prisma.TransactionWhereInput = { userId };
+  let validMonth: string | undefined;
 
   if (month !== undefined && month !== '') {
     const monthValidation = validateMonthParam(month);
     if (!monthValidation.valid || !monthValidation.value) {
-      return res.status(400).json({
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: monthValidation.error || 'Invalid month filter.',
-        },
-      });
+      return {
+        ok: false,
+        message: monthValidation.error || 'Invalid month filter.',
+      };
     }
+    validMonth = monthValidation.value.month;
     where.transactionDate = {
       gte: monthValidation.value.startDate,
       lte: monthValidation.value.endDate,
@@ -40,31 +43,42 @@ transactionsRouter.get('/', async (req: Request, res: Response) => {
 
   if (type !== undefined && type !== '') {
     if (type !== TransactionType.INCOME && type !== TransactionType.EXPENSE) {
-      return res.status(400).json({
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'Transaction type filter must be INCOME or EXPENSE.',
-        },
-      });
+      return {
+        ok: false,
+        message: 'Transaction type filter must be INCOME or EXPENSE.',
+      };
     }
     where.type = type;
   }
 
   if (categoryId !== undefined && categoryId !== '') {
     if (typeof categoryId !== 'string' || !categoryId.trim()) {
-      return res.status(400).json({
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'Invalid categoryId filter.',
-        },
-      });
+      return {
+        ok: false,
+        message: 'Invalid categoryId filter.',
+      };
     }
     where.categoryId = categoryId.trim();
   }
 
+  return { ok: true, where, month: validMonth };
+}
+
+// GET /api/transactions — List user's own transactions with optional filters (F-03, F-08, FR-11)
+transactionsRouter.get('/', async (req: Request, res: Response) => {
+  const parsed = buildTransactionFilterWhere(req.user!.id, req.query);
+  if (!parsed.ok) {
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: parsed.message,
+      },
+    });
+  }
+
   try {
     const transactions = await prisma.transaction.findMany({
-      where,
+      where: parsed.where,
       orderBy: [
         { transactionDate: 'desc' },
         { createdAt: 'desc' },
@@ -102,6 +116,61 @@ transactionsRouter.get('/', async (req: Request, res: Response) => {
       error: {
         code: 'INTERNAL_ERROR',
         message: 'Failed to retrieve transactions',
+      },
+    });
+  }
+});
+
+// GET /api/transactions/export.csv — Export user's own transactions as formula-safe CSV (F-14, FR-16)
+transactionsRouter.get('/export.csv', async (req: Request, res: Response) => {
+  const parsed = buildTransactionFilterWhere(req.user!.id, req.query);
+  if (!parsed.ok) {
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: parsed.message,
+      },
+    });
+  }
+
+  try {
+    const transactions = await prisma.transaction.findMany({
+      where: parsed.where,
+      orderBy: [
+        { transactionDate: 'desc' },
+        { createdAt: 'desc' },
+      ],
+      include: {
+        category: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    const csv = formatTransactionsCsv(
+      transactions.map((tx) => ({
+        transactionDate: tx.transactionDate,
+        type: tx.type,
+        categoryName: tx.category?.name ?? 'Uncategorized',
+        amountSatang: tx.amountSatang,
+        note: tx.note,
+      }))
+    );
+
+    const filename = parsed.month
+      ? `pocket48-transactions-${parsed.month}.csv`
+      : 'pocket48-transactions.csv';
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.status(200).send(csv);
+  } catch {
+    return res.status(500).json({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Failed to export transactions',
       },
     });
   }

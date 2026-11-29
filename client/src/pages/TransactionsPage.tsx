@@ -463,10 +463,23 @@ export const TransactionsPage: React.FC<{
           </div>
 
           {!isFormMode && (
-            <Link to="/transactions/new" className="btn btn-primary btn-record-header">
-              <PlusIcon size={16} />
-              <span>Record Transaction</span>
-            </Link>
+            <div className="tx-actions-group">
+              <a
+                href={transactionsApi.getExportCsvUrl({
+                  month: filterMonth || undefined,
+                  type: filterType || undefined,
+                  categoryId: filterCategoryId || undefined,
+                })}
+                download
+                className="btn btn-secondary"
+              >
+                Export CSV
+              </a>
+              <Link to="/transactions/new" className="btn btn-primary btn-record-header">
+                <PlusIcon size={16} />
+                <span>Record Transaction</span>
+              </Link>
+            </div>
           )}
         </div>
 

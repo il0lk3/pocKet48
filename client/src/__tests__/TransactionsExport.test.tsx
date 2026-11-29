@@ -83,7 +83,7 @@ describe('F-14 (TEST-63 UI): Export CSV control on /transactions', () => {
       expect.stringContaining('/api/transactions/export.csv')
     );
 
-    await user.selectOptions(screen.getByLabelText(/^type$/i), 'EXPENSE');
+    await user.selectOptions(await screen.findByLabelText(/^type$/i), 'EXPENSE');
 
     expect(screen.getByRole('link', { name: /export csv/i })).toHaveAttribute(
       'href',
