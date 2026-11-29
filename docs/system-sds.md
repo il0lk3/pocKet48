@@ -1,6 +1,6 @@
 # System-Level Software Design Specification (SDS): Pocket48
 
-**Version:** 1.1 (Current Product Architecture — Lab 5 Deployed + Sprint 2/3 Expansion)  
+**Version:** 1.2 (Current Product Architecture — Lab 5 Deployed + Sprint 2/3 + Lab 7 `CR-L7-01`)  
 **Project:** Pocket48 — Personal Money and Expense Logging System (`User` / `Administrator`)  
 **Repository:** `https://github.com/il0lk3/pocKet48`  
 **Live Deployment (Cloud Run):** `https://s90606c10-4d7hbszvwq-as.a.run.app`
@@ -11,7 +11,8 @@
 |---|---|---|---|---|
 | 0.1 | 10 Nov 2026 | Team | Initial system architecture, ERD, Prisma schema draft, UI/API conventions, and planned GCP components | Deliverable 1 baseline (`#1`) |
 | 1.0 | 15 Nov 2026 | `@il0lk3` / `@Achikan` | Added Pastel Idol UI theme, `AmbianceSwitcher`, and `GrandCalendarPicker` | Sprint 1 UI alignment (`PR #34`) |
-| 1.1 | 29 Nov 2026 | `@il0lk3` / Pending `@Achikan` | Aligned Prisma schema (`BigInt`, `String` date, indexes) with actual `schema.prisma`; documented all 7 screens & full Sprint 2/3 Role-Permission matrix; updated Section 4 to reflect live Lab 5 GCP infrastructure (`cpe-se-course-2026` / `s90606c10`) | Deliverable 2 Part D (`#70`) |
+| 1.1 | 29 Nov 2026 | `@il0lk3` / `@Achikan` | Aligned Prisma schema (`BigInt`, `String` date, indexes) with actual `schema.prisma`; documented all 7 screens & full Sprint 2/3 Role-Permission matrix; updated Section 4 to reflect live Lab 5 GCP infrastructure (`cpe-se-course-2026` / `s90606c10`) | Deliverable 2 Part D (`#70`, PR `#85`) |
+| 1.2 | 29 Nov 2026 | `@il0lk3` / Pending `@Achikan` | Documented Lab 7 `CR-L7-01` (`BR-01a` high-value expense audit note, `BR-01b` indexed per-user `50,000 THB/day` BigInt cap with `F-07` self-exclusion, no DB migration required, and live UI Daily Expense Cap meter) | Lab 7 Adaptive Maintenance (`#112`) |
 
 ---
 
@@ -46,7 +47,7 @@ graph TD
 * **API Server (Express + TypeScript):**
   * **Authentication & Session (`middleware/auth.ts`, `routes/auth.ts`):** Validates bcrypt passwords, manages 8-hour PostgreSQL session rows, sets/clears signed HTTP-only `pocket48_session` cookies, and rejects expired or inactive users (`BR-06`, `NFR-03`).
   * **Authorization & Ownership:** Enforces `requireAuth` (`401`), `requireRole(['USER'])` / `requireRole(['ADMINISTRATOR'])` (`403`), and record-level `WHERE id = :id AND userId = req.user.id` (`404` on foreign ID per `BR-04` / `D-04`).
-  * **Domain Validation & Exact Math (`utils/transactionValidation.ts`, `utils/summaryCalculation.ts`):** Enforces `BR-01` (integer satang bounds), `BR-02` + `D-07` (category match & unchanged-inactive edit rule), `BR-03` (`Asia/Bangkok` date cap), `BR-05` (case-insensitive unique category names), `BR-08` (derived balance), and `NFR-07` (`BigInt` satang arithmetic).
+  * **Domain Validation & Exact Math (`utils/transactionValidation.ts`, `utils/summaryCalculation.ts`):** Enforces `BR-01` (integer satang bounds), **`BR-01a`** (mandatory `5..200`-char trimmed audit note for `EXPENSE >= 10,000.00 THB`), **`BR-01b`** (per-user `50,000.00 THB/day` cumulative `EXPENSE` cap via indexed `BigInt` Prisma aggregation with `id != existing.id` self-exclusion on `PUT /api/transactions/:id`), `BR-02` + `D-07` (category match & unchanged-inactive edit rule), `BR-03` (`Asia/Bangkok` date cap), `BR-05` (case-insensitive unique category names), `BR-08` (derived balance), and `NFR-07` (`BigInt` satang arithmetic).
   * **Health & Release Traceability (`routes/health.ts`):** Exposes `GET /api/health` (`status`, `version`, `commit`, `timestamp`) and `GET /api/ready` (`SELECT 1` database check).
 * **Database (PostgreSQL 16 + Prisma):**
   * Persists `users`, `sessions`, `categories`, and `transactions` (plus planned Sprint 3 `budgets` table) with ACID transactions, foreign keys (`ON DELETE RESTRICT` on `categories`), and composite indexes (`[userId, transactionDate]`) meeting `NFR-04` (`p95 <= 16.3 ms` at 1,000 rows).
@@ -199,8 +200,8 @@ model Transaction {
 ### 3.1 Main Screens & Shared UI Behavior
 1. **Login Screen (`/login`):** Anonymous email/password sign-in with accessible password visibility toggle and generic `401` error banner (`"Invalid email or password"`).
 2. **My Transactions (`/transactions`, `USER`):** Chronological ledger (newest first), Income/Expense/Net Balance KPI cards, row-level **Edit** and confirmation-gated **Delete** actions (`F-07b`), transaction filter bar (`F-08`), and **Export CSV** action (`F-14`).
-3. **Record Transaction (`/transactions/new`, `USER`):** Validated form with Type toggle, active Category dropdown, Amount input, `GrandCalendarPicker` (`BR-03`), and optional Note.
-4. **Edit Transaction (`/transactions/:id/edit`, `USER`):** Pre-filled edit form (`F-07b`) supporting Decision `D-07` (`(Inactive)` option when editing a transaction whose category was deactivated) and a clean `Transaction Not Found` view on `404`.
+3. **Record Transaction (`/transactions/new`, `USER`):** Validated form with Type toggle, active Category dropdown, Amount input, `GrandCalendarPicker` (`BR-03`), live **Daily Expense Cap (`฿50,000.00/day`)** allowance meter (`BR-01b`), and Note field (optional below `฿10,000`, dynamically required `>= 5` chars for `EXPENSE >= ฿10,000` per `BR-01a`).
+4. **Edit Transaction (`/transactions/:id/edit`, `USER`):** Pre-filled edit form (`F-07b`) enforcing `BR-01a`/`BR-01b` (with self-exclusion), supporting Decision `D-07` (`(Inactive)` option when editing a transaction whose category was deactivated), and rendering a clean `Transaction Not Found` view on `404`.
 5. **Monthly Summary (`/summary`, `USER`):** Month selector (`Asia/Bangkok` default), exact satang KPI cards, and Expense by Category table with share progress bars (`F-09b`).
 6. **Category Catalogue (`/admin/categories`, `ADMINISTRATOR`):** Lists shared categories, creates new categories (`F-04`), and supports inline rename & confirmation-gated deactivation (`F-10`).
 7. **User Accounts (`/admin/users`, `ADMINISTRATOR`):** Lists all accounts without password hashes, disables self-deactivation (`D-11`), and toggles active/inactive status with a confirmation dialog and atomic session revocation (`F-11`, `BR-06`).
