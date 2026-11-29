@@ -108,21 +108,31 @@ describe('F-13: Monthly Budgets & Over-Budget Warning (TDD)', () => {
     const loginA = await request(app)
       .post('/api/auth/login')
       .send({ email: userAEmail, password });
-    userACookie = loginA.headers['set-cookie']?.[0] || '';
+    userACookie =
+      (loginA.headers['set-cookie'] as string[])?.find((c) =>
+        c.startsWith('pocket48_session=')
+      ) || '';
 
     const loginB = await request(app)
       .post('/api/auth/login')
       .send({ email: userBEmail, password });
-    userBCookie = loginB.headers['set-cookie']?.[0] || '';
+    userBCookie =
+      (loginB.headers['set-cookie'] as string[])?.find((c) =>
+        c.startsWith('pocket48_session=')
+      ) || '';
 
     const loginAdmin = await request(app)
       .post('/api/auth/login')
       .send({ email: adminEmail, password });
-    adminCookie = loginAdmin.headers['set-cookie']?.[0] || '';
+    adminCookie =
+      (loginAdmin.headers['set-cookie'] as string[])?.find((c) =>
+        c.startsWith('pocket48_session=')
+      ) || '';
   });
 
   afterAll(async () => {
     await cleanup();
+    await prisma.$disconnect();
   });
 
   it('Unit (AC-13-02): computeMonthlySummary sets overBudget=true only when expense strictly exceeds budget', () => {
@@ -241,11 +251,23 @@ describe('F-13: Monthly Budgets & Over-Budget Warning (TDD)', () => {
       .send({ categoryId: foodCategoryId, month: '2026-11', amount: 0 });
     expect(zeroRes.status).toBe(400);
 
+    const negativeRes = await request(app)
+      .put('/api/budgets')
+      .set('Cookie', userACookie)
+      .send({ categoryId: foodCategoryId, month: '2026-11', amount: -10 });
+    expect(negativeRes.status).toBe(400);
+
     const decimalRes = await request(app)
       .put('/api/budgets')
       .set('Cookie', userACookie)
       .send({ categoryId: foodCategoryId, month: '2026-11', amount: 100.123 });
     expect(decimalRes.status).toBe(400);
+
+    const overflowRes = await request(app)
+      .put('/api/budgets')
+      .set('Cookie', userACookie)
+      .send({ categoryId: foodCategoryId, month: '2026-11', amount: 10000000 });
+    expect(overflowRes.status).toBe(400);
 
     const incomeRes = await request(app)
       .put('/api/budgets')
