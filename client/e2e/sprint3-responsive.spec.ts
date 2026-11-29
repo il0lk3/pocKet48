@@ -6,7 +6,9 @@ const DEMO_USER_PASSWORD =
 const DEMO_ADMIN_EMAIL =
   process.env.E2E_ADMIN_EMAIL || 'admin@pocket48.local';
 const DEMO_ADMIN_PASSWORD =
-  process.env.DEMO_ADMIN_PASSWORD || 'AdminInitial123!';
+  process.env.ADMIN_PASSWORD ||
+  process.env.DEMO_ADMIN_PASSWORD ||
+  'AdminInitial123!';
 
 async function assertNoHorizontalOverflow(page: Page) {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({
@@ -83,7 +85,7 @@ test.describe('Sprint 3 F-15 Responsive Layout at 375 px (NFR-09)', () => {
     await page.getByRole('button', { name: /sign in/i }).click();
 
     await expect(
-      page.getByRole('heading', { name: /category management/i })
+      page.getByRole('heading', { name: /category catalogue/i })
     ).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
