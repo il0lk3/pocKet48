@@ -201,15 +201,17 @@ describe('F-02: Record a Transaction Contracts & Business Rules (TDD)', () => {
     expect(minRes.body.data.amountSatang).toBe(1);
 
     // Valid upper boundary: 9,999,999.99 THB (999,999,999 satang)
+    // Lab 7 CR-L7-01 (#112) contract revision: BR-01 single-tx upper bound (9,999,999.99 THB)
+    // continues to govern INCOME, while EXPENSE is now capped at 50,000.00 THB/day under BR-01b.
     const maxRes = await request(app)
       .post('/api/transactions')
       .set('Cookie', [userCookie])
       .send({
-        type: 'EXPENSE',
+        type: 'INCOME',
         amount: 9999999.99,
-        categoryId: foodExpenseCategory.id,
+        categoryId: salaryIncomeCategory.id,
         transactionDate: '2026-11-10',
-        note: 'Max boundary 999,999,999 satang',
+        note: 'Max boundary 999,999,999 satang (INCOME)',
       });
     expect(maxRes.status).toBe(201);
     expect(maxRes.body.data.amountSatang).toBe(999999999);
