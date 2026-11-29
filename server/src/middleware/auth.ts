@@ -21,8 +21,8 @@ declare global {
 
 // Session resolution middleware
 export async function authenticateSession(req: Request, _res: Response, next: NextFunction) {
-  // Read signed cookie first (with fallback to standard cookie)
-  const sessionId = req.signedCookies?.pocket48_session || req.cookies?.pocket48_session;
+  // Strictly require HMAC-verified signed session cookie (SDS Section 4.1, DEF-01 / #89)
+  const sessionId = req.signedCookies?.pocket48_session;
   if (!sessionId || typeof sessionId !== 'string') {
     return next();
   }
