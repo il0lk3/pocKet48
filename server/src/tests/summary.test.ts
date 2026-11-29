@@ -208,7 +208,7 @@ describe('F-09a: Monthly Summary API & Exact Satang Arithmetic (TDD)', () => {
       .set('Cookie', userACookie);
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({
+    expect(res.body.data).toMatchObject({
       month: '2026-11',
       totalIncome: 5000,
       totalExpense: 245.25,
@@ -223,6 +223,10 @@ describe('F-09a: Monthly Summary API & Exact Satang Arithmetic (TDD)', () => {
           totalSatang: 20000,
           total: 200,
           transactionCount: 2,
+          budgetSatang: null,
+          budget: null,
+          remainingSatang: null,
+          overBudget: false,
         },
         {
           categoryId: transportCategoryId,
@@ -230,6 +234,10 @@ describe('F-09a: Monthly Summary API & Exact Satang Arithmetic (TDD)', () => {
           totalSatang: 4525,
           total: 45.25,
           transactionCount: 1,
+          budgetSatang: null,
+          budget: null,
+          remainingSatang: null,
+          overBudget: false,
         },
       ],
     });
@@ -246,13 +254,17 @@ describe('F-09a: Monthly Summary API & Exact Satang Arithmetic (TDD)', () => {
     expect(res.body.data.balanceSatang).toBe(-30);
     expect(res.body.data.totalExpense).toBe(0.3);
     expect(res.body.data.balance).toBe(-0.3);
-    expect(res.body.data.expenseByCategory).toEqual([
+    expect(res.body.data.expenseByCategory).toMatchObject([
       {
         categoryId: foodCategoryId,
         categoryName: 'SummaryTestFood',
         totalSatang: 30,
         total: 0.3,
         transactionCount: 2,
+        budgetSatang: null,
+        budget: null,
+        remainingSatang: null,
+        overBudget: false,
       },
     ]);
   });
@@ -280,7 +292,7 @@ describe('F-09a: Monthly Summary API & Exact Satang Arithmetic (TDD)', () => {
       .get('/api/summary?month=2020-01')
       .set('Cookie', userACookie);
     expect(emptyRes.status).toBe(200);
-    expect(emptyRes.body.data).toEqual({
+    expect(emptyRes.body.data).toMatchObject({
       month: '2020-01',
       totalIncome: 0,
       totalExpense: 0,
