@@ -16,11 +16,19 @@ export const AdminCategoriesPage: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Lifecycle state: inline rename & confirmation-gated deactivate (F-10)
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState<string>('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [isUpdating, setIsUpdating] = useState<boolean>(false);
+  const [confirmDeactivateCat, setConfirmDeactivateCat] =
+    useState<Category | null>(null);
+
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const data = await categoriesApi.list();
+      const data = await categoriesApi.list({ includeInactive: true });
       setCategories(data);
     } catch (err) {
       const message =
@@ -36,6 +44,85 @@ export const AdminCategoriesPage: React.FC = () => {
   useEffect(() => {
     void loadCategories();
   }, [loadCategories]);
+
+  useEffect(() => {
+    if (!confirmDeactivateCat) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isUpdating) {
+        setConfirmDeactivateCat(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDeactivateCat, isUpdating]);
+
+  const startRename = (cat: Category) => {
+    setEditingId(cat.id);
+    setRenameValue(cat.name);
+    setRenameError(null);
+    setSuccessMessage(null);
+  };
+
+  const cancelRename = () => {
+    setEditingId(null);
+    setRenameValue('');
+    setRenameError(null);
+  };
+
+  const handleSaveRename = async (cat: Category) => {
+    const trimmed = renameValue.trim();
+    if (!trimmed || trimmed.length > 40) {
+      setRenameError('Category name must be between 1 and 40 characters.');
+      return;
+    }
+
+    setIsUpdating(true);
+    setRenameError(null);
+    try {
+      const updated = await categoriesApi.update(cat.id, { name: trimmed });
+      setCategories((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+      setEditingId(null);
+      setSuccessMessage(`Category renamed to "${updated.name}".`);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Failed to rename category. Please try again.';
+      setRenameError(message);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleToggleActive = async (cat: Category, nextActive: boolean) => {
+    setIsUpdating(true);
+    setLoadError(null);
+    setSuccessMessage(null);
+    try {
+      const updated = await categoriesApi.update(cat.id, {
+        isActive: nextActive,
+      });
+      setCategories((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+      setConfirmDeactivateCat(null);
+      setSuccessMessage(
+        `Category "${updated.name}" is now ${
+          updated.isActive !== false ? 'Active' : 'Inactive'
+        }.`
+      );
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Failed to update category status.';
+      setLoadError(message);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -208,7 +295,7 @@ export const AdminCategoriesPage: React.FC = () => {
         )}
 
         <div className="card table-card">
-          <h2 className="section-title">Active Categories</h2>
+          <h2 className="section-title">All Categories</h2>
           {isLoading ? (
             <p className="empty-state-text" role="status">
               Loading categories...
@@ -225,6 +312,9 @@ export const AdminCategoriesPage: React.FC = () => {
                     <th scope="col">Category Name</th>
                     <th scope="col">Type</th>
                     <th scope="col">Status</th>
+                    <th scope="col" className="tx-actions-col">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,7 +325,29 @@ export const AdminCategoriesPage: React.FC = () => {
                       className="category-item-row"
                     >
                       <td className="category-name-cell">
-                        <span className="category-cell-name">{cat.name}</span>
+                        {editingId === cat.id ? (
+                          <div className="category-rename-inline">
+                            <input
+                              type="text"
+                              aria-label="New category name"
+                              className="form-input"
+                              value={renameValue}
+                              maxLength={40}
+                              onChange={(e) => {
+                                setRenameValue(e.target.value);
+                                setRenameError(null);
+                              }}
+                              disabled={isUpdating}
+                            />
+                            {renameError && (
+                              <p role="alert" className="field-error">
+                                {renameError}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="category-cell-name">{cat.name}</span>
+                        )}
                       </td>
                       <td className="category-type-cell">
                         <span className="mobile-meta-label">Type</span>
@@ -269,6 +381,65 @@ export const AdminCategoriesPage: React.FC = () => {
                           </span>
                         </span>
                       </td>
+                      <td className="tx-actions-cell">
+                        <div className="tx-actions-group">
+                          {editingId === cat.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => void handleSaveRename(cat)}
+                                disabled={isUpdating}
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={cancelRename}
+                                disabled={isUpdating}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                aria-label={`Rename ${cat.name}`}
+                                onClick={() => startRename(cat)}
+                                disabled={isUpdating}
+                              >
+                                Rename
+                              </button>
+                              {cat.isActive !== false ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm btn-danger-outline"
+                                  aria-label={`Deactivate ${cat.name}`}
+                                  onClick={() => setConfirmDeactivateCat(cat)}
+                                  disabled={isUpdating}
+                                >
+                                  Deactivate
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  aria-label={`Activate ${cat.name}`}
+                                  onClick={() =>
+                                    void handleToggleActive(cat, true)
+                                  }
+                                  disabled={isUpdating}
+                                >
+                                  Activate
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -276,6 +447,52 @@ export const AdminCategoriesPage: React.FC = () => {
             </div>
           )}
         </div>
+
+        {confirmDeactivateCat && (
+          <div
+            className="confirm-modal-backdrop"
+            role="presentation"
+            onClick={() => !isUpdating && setConfirmDeactivateCat(null)}
+          >
+            <div
+              className="confirm-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-deactivate-cat-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 id="confirm-deactivate-cat-title" className="section-title">
+                Confirm Deactivate Category
+              </h2>
+              <p>
+                Deactivate <strong>{confirmDeactivateCat.name}</strong> (
+                {confirmDeactivateCat.type})? Users will no longer be able to
+                select it for new transactions, while existing transactions keep
+                its name.
+              </p>
+              <div className="confirm-modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setConfirmDeactivateCat(null)}
+                  disabled={isUpdating}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={isUpdating}
+                  onClick={() =>
+                    void handleToggleActive(confirmDeactivateCat, false)
+                  }
+                >
+                  {isUpdating ? 'Deactivating...' : 'Confirm Deactivate'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     </AppShell>
   );

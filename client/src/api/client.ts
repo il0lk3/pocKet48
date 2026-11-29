@@ -142,8 +142,11 @@ export const authApi = {
 };
 
 export const categoriesApi = {
-  async list(): Promise<Category[]> {
-    const result = await apiRequest<Category[]>('/api/categories', {
+  async list(options?: { includeInactive?: boolean }): Promise<Category[]> {
+    const path = options?.includeInactive
+      ? '/api/categories?includeInactive=true'
+      : '/api/categories';
+    const result = await apiRequest<Category[]>(path, {
       method: 'GET',
     });
     return Array.isArray(result) ? result : [];
@@ -152,6 +155,16 @@ export const categoriesApi = {
   async create(input: CreateCategoryInput): Promise<Category> {
     return apiRequest<Category>('/api/categories', {
       method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async update(
+    id: string,
+    input: { name?: string; isActive?: boolean }
+  ): Promise<Category> {
+    return apiRequest<Category>(`/api/categories/${id}`, {
+      method: 'PATCH',
       body: JSON.stringify(input),
     });
   },
