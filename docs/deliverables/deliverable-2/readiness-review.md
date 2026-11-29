@@ -1,6 +1,6 @@
 # Deliverable 2: Release Candidate Evidence & Readiness Review (`#73` — Draft)
 
-> **Status:** `DRAFT` — Prepared ahead of the `staging` → `main` Deliverable 2 release PR. Fill `[TBD]` fields after PR `#102`, `#103`, `#105` merge into `staging`, `staging` promotes to `main`, and automated WIF Cloud Run deployment completes.
+> **Status:** `DRAFT` — Prepared ahead of the `staging` → `main` Deliverable 2 release PR. Fill `[TBD]` fields after PR `#105` merges into `staging`, `staging` promotes to `main`, and automated WIF Cloud Run deployment completes.
 
 **Course:** CPE334 Software Engineering — Semester 1/2026  
 **Project:** Pocket48 — Personal Money and Expense Logging System (`Team แพรและแพรว`)  
@@ -14,9 +14,10 @@
 
 | Release Stage / Tag | Branch | Commit SHA | CI Run Link | Cloud Run Revision | `/api/health` & `/api/ready` Verification |
 |---|---|---|---|---|---|
-| **`sprint1-release` (`lab5-final`)** | `main` | `298cfa78e0e5aebf730f63c71131702608871695` | `test-and-docker` + WIF deploy | `s90606c10-00008-c2z` | `200 OK` (`version: 1.0.0`, `database: connected`) |
+| **`sprint1-release`** (Deliverable 1) | `main` | Local baseline tag | Local verification | — | Sprint 1 Deliverable 1 local baseline (`F-01`–`F-06`) |
+| **`lab5-final`** (Cloud Baseline) | `main` | `298cfa78e0e5aebf730f63c71131702608871695` | `test-and-docker` + WIF deploy | `s90606c10-00008-c2z` | `200 OK` (`version: 1.0.0`, `database: connected`) |
 | **Lab 6 Accepted Sprint 1** | `main` | `482ab6942c17cc20b7c77e3f43bca6fb029f1e4b` | [Deploy Run `#46247936437`](https://github.com/il0lk3/pocKet48/actions/runs/46247936437) | `s90606c10-00010-6lm` | `200 OK` (`commit: 482ab69...`, `Accepted` by `No Mercy`) |
-| **Sprint 2 + 3 Integration (`staging`)** | `staging` | `[TBD after PR #102, #103, #105 merge]` | `[TBD: CI Run URL]` | — | `test-and-docker` green (`S2-INT`, `F-13`, `F-14`, `F-15`) |
+| **Sprint 2 + 3 Integration (`staging`)** | `staging` | `[TBD after PR #105 merge]` | `[TBD: CI Run URL]` | — | `test-and-docker` green (`S2-INT`, `F-13` merged PR `#102`, `F-14`, `F-15`) |
 | **Deliverable 2 Release Candidate (`deliverable2-rc`)** | `main` | `[TBD after staging -> main merge]` | `[TBD: Deploy Run URL]` | `[TBD: s90606c10-...]` | `[TBD: live curl /api/health & /api/ready output]` |
 
 ---
@@ -50,7 +51,7 @@ Each demonstration below must include **Feature/AC IDs, role, preconditions, num
 
 ## 3. Setup Summary (Repo, Docker, Environment & Migrations)
 
-- **Repository & Documentation:** `README.md`, `docs/srs.md` (`v1.1`), `docs/features.md` (`v1.1`), `docs/system-sds.md` (`v1.1`), `docs/traceability.md` (`v2.0`), `docs/deliverables/deliverable-2/change-defect-register-and-plan.md`.
+- **Repository & Documentation:** `README.md`, `docs/srs.md` (`v1.1`), `docs/features.md` (`v1.1`), `docs/system-sds.md` (`v1.1`), `docs/traceability.md` (`v2.1`, merged via PR `#103`), `docs/deliverables/deliverable-2/change-defect-register-and-plan.md`.
 - **Environment Hygiene:** Root `.env.example` and `server/.env.example` document all required variables (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_PASSWORD`, `DEMO_USER_PASSWORD`, `TZ=Asia/Bangkok`); zero real secrets committed.
 - **Database Migrations:** `server/prisma/migrations/20261114000000_init` + `20261129000000_add_budgets` (additive `budgets` table for `F-13`), applied cleanly via `npx prisma migrate deploy` in CI and Cloud Run migration job.
 - **Container Stack:** `docker-compose.yml` (`postgres:16-alpine` + `server` + `client`) and root multi-stage `Dockerfile` verified via `CI & Docker Build / test-and-docker`.
@@ -62,4 +63,6 @@ Each demonstration below must include **Feature/AC IDs, role, preconditions, num
 - **Scope & Quality:** All Sprint 1 (`F-01`–`F-06`) and Sprint 2 (`F-07`–`F-12`) features plus Sprint 3 (`F-13`, `F-14`, `F-15`) are implemented with automated unit, integration, component, and Playwright E2E coverage.
 - **Security & Access Control:** Signed HMAC cookies (`DEF-01` fixed), strict per-user `404` ownership isolation (`BR-04`), `403` Administrator financial-data denial (`BR-07`), `no-store` headers on `/api/*`, and formula-safe CSV escaping (`F-14`).
 - **Operations & Rollback:** Keyless WIF deployment (`deploy/deploy.sh`) and documented revision rollback (`deploy/release.sh` / Cloud Run traffic shift) verified in Lab 5 and Lab 6 (`s90606c10-00010-6lm`).
-- **Remaining Risks / Actions Before Final PDF (`#74`):** Complete `staging` → `main` release merge, capture live Cloud Run revision + demo screenshots above, and compile self-contained PDF (`#74`) before **13 December 2026**.
+- **Remaining Risks / Actions:**
+  - **Deliverable 2 Checkpoint (`29 Nov 2026`, `#74`):** Merge PR `#105` into `staging`, promote `staging` → `main`, capture live Cloud Run revision + demo screenshots above, and compile the self-contained Deliverable 2 PDF.
+  - **Final Delivery (`13 Dec 2026`):** Complete final full regression, walkthrough video, and final project submission.
