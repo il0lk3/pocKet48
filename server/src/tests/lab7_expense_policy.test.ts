@@ -3,6 +3,12 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { app } from '../app';
 import { prisma } from '../db';
+import {
+  validateHighValueExpenseNote,
+  validateDailyExpenseCap,
+  HIGH_VALUE_EXPENSE_THRESHOLD_SATANG,
+  DAILY_EXPENSE_CAP_SATANG,
+} from '../utils/transactionValidation';
 
 /**
  * Lab 7 (CR-L7-01 / Issue #112): Adaptive Maintenance of Sprint 1 F-02 / BR-01
@@ -364,5 +370,29 @@ describe('Lab 7 CR-L7-01 (#112): High-Value Expense Audit Note (BR-01a) & Daily 
         transactionDate: '2026-11-28',
       });
     expect(anonPost.status).toBe(401);
+  });
+});
+
+describe('Lab 7 Domain Unit Tests: BR-01a & BR-01b Exact BigInt Satang Boundaries', () => {
+  it('TEST-67 (Unit / BR-01a): validateHighValueExpenseNote checks exact 999,999n vs 1,000,000n satang boundaries', () => {
+    expect(HIGH_VALUE_EXPENSE_THRESHOLD_SATANG).toBe(1_000_000n);
+    expect(validateHighValueExpenseNote('EXPENSE', 999_999n, null).valid).toBe(true);
+    expect(validateHighValueExpenseNote('EXPENSE', 1_000_000n, null).valid).toBe(false);
+    expect(validateHighValueExpenseNote('EXPENSE', 1_000_000n, '   ').valid).toBe(false);
+    expect(validateHighValueExpenseNote('EXPENSE', 1_000_000n, 'abcd').valid).toBe(false);
+    expect(validateHighValueExpenseNote('EXPENSE', 1_000_000n, 'Rent!').valid).toBe(true);
+    expect(validateHighValueExpenseNote('INCOME', 999_999_999n, null).valid).toBe(true);
+  });
+
+  it('TEST-68 (Unit / BR-01b): validateDailyExpenseCap checks exact 5,000,000n vs 5,000,001n satang boundaries', () => {
+    expect(DAILY_EXPENSE_CAP_SATANG).toBe(5_000_000n);
+    const exactOk = validateDailyExpenseCap(4_000_000n, 1_000_000n, '2026-11-28');
+    expect(exactOk.valid).toBe(true);
+    expect(exactOk.value?.remainingSatang).toBe(0n);
+
+    const overOneSatang = validateDailyExpenseCap(4_000_000n, 1_000_001n, '2026-11-28');
+    expect(overOneSatang.valid).toBe(false);
+    expect(overOneSatang.error).toContain('฿50,000.00');
+    expect(overOneSatang.error).toContain('฿10,000.00');
   });
 });

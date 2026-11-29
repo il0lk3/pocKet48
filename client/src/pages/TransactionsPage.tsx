@@ -47,6 +47,18 @@ interface FieldErrors {
   note?: string;
 }
 
+// Lab 7 CR-L7-01 (#112): High-Value Expense Audit Note (BR-01a) & Daily Cumulative Expense Cap (BR-01b)
+const HIGH_VALUE_EXPENSE_THB = 10000;
+const HIGH_VALUE_NOTE_MIN_LEN = 5;
+const DAILY_EXPENSE_CAP_SATANG = 5000000; // 50,000.00 THB
+
+function formatSatangWithCommas(satang: number): string {
+  return (satang / 100).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export const TransactionsPage: React.FC<{
   isNewMode?: boolean;
   isEditMode?: boolean;
@@ -319,9 +331,39 @@ export const TransactionsPage: React.FC<{
 
   const handleTypeChange = (nextType: TransactionType) => {
     setType(nextType);
-    setFieldErrors((prev) => ({ ...prev, categoryId: undefined }));
+    setFieldErrors((prev) => ({ ...prev, categoryId: undefined, note: undefined }));
     setFormError(null);
   };
+
+  // Lab 7 CR-L7-01 (BR-01a / BR-01b): Live high-value flag & daily cumulative expense meter
+  const parsedNumericAmount = Number(amount.trim());
+  const requiresAuditNote =
+    type === 'EXPENSE' &&
+    amount.trim() !== '' &&
+    Number.isFinite(parsedNumericAmount) &&
+    parsedNumericAmount >= HIGH_VALUE_EXPENSE_THB;
+
+  const dailyCapStatus = useMemo(() => {
+    let usedSatang = 0;
+    for (const tx of transactions) {
+      if (tx.type !== 'EXPENSE') continue;
+      if (tx.transactionDate !== transactionDate) continue;
+      if (isEditMode && editId && tx.id === editId) continue;
+      const satang =
+        typeof tx.amountSatang === 'number'
+          ? tx.amountSatang
+          : Math.round(Number(tx.amount || 0) * 100);
+      usedSatang += satang;
+    }
+    const remainingSatang = Math.max(0, DAILY_EXPENSE_CAP_SATANG - usedSatang);
+    const percentUsed = Math.min(100, Math.round((usedSatang / DAILY_EXPENSE_CAP_SATANG) * 100));
+    return {
+      usedSatang,
+      remainingSatang,
+      capSatang: DAILY_EXPENSE_CAP_SATANG,
+      percentUsed,
+    };
+  }, [transactions, transactionDate, isEditMode, editId]);
 
   const validateForm = (): FieldErrors => {
     const errors: FieldErrors = {};
@@ -359,6 +401,9 @@ export const TransactionsPage: React.FC<{
 
     if (note.length > 200) {
       errors.note = 'Note must be 200 characters or fewer';
+    } else if (requiresAuditNote && note.trim().length < HIGH_VALUE_NOTE_MIN_LEN) {
+      errors.note =
+        'Expenses of ฿10,000.00 or more require a note of at least 5 characters';
     }
 
     return errors;
@@ -711,6 +756,53 @@ export const TransactionsPage: React.FC<{
                     {fieldErrors.amount}
                   </p>
                 )}
+                {type === 'EXPENSE' && (
+                  <div
+                    className="daily-cap-meter"
+                    role="status"
+                    aria-live="polite"
+                    style={{
+                      marginTop: '0.6rem',
+                      padding: '0.65rem 0.85rem',
+                      borderRadius: '12px',
+                      background: 'rgba(139, 92, 246, 0.08)',
+                      border: '1px solid rgba(139, 92, 246, 0.22)',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.35rem',
+                        fontWeight: 600,
+                      }}
+                    >
+                      <span>Daily Expense Cap ({transactionDate || todayBangkok})</span>
+                      <span>
+                        ฿{formatSatangWithCommas(dailyCapStatus.usedSatang)} / ฿
+                        {formatSatangWithCommas(dailyCapStatus.capSatang)}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        marginTop: '0.3rem',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.35rem',
+                        fontSize: '0.8rem',
+                        opacity: 0.9,
+                      }}
+                    >
+                      <span>
+                        Remaining allowance: <strong>฿{formatSatangWithCommas(dailyCapStatus.remainingSatang)}</strong>
+                      </span>
+                      <span>Expenses ≥ ฿10,000.00 require an audit note (≥ 5 chars)</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* GRAND OVERSIZED INTERACTIVE CALENDAR SELECTOR */}
@@ -761,15 +853,23 @@ export const TransactionsPage: React.FC<{
 
               <div className="form-group">
                 <label htmlFor="transaction-note" className="form-label">
-                  Note (optional)
+                  {requiresAuditNote
+                    ? 'Note (required — min 5 chars for expenses ≥ ฿10,000.00)'
+                    : 'Note (optional)'}
                 </label>
                 <textarea
                   id="transaction-note"
                   name="note"
                   rows={3}
-                  placeholder="Optional note (up to 200 characters)"
+                  placeholder={
+                    requiresAuditNote
+                      ? 'Required audit note (5–200 characters)'
+                      : 'Optional note (up to 200 characters)'
+                  }
                   className="form-input form-textarea"
                   value={note}
+                  required={requiresAuditNote}
+                  aria-invalid={Boolean(fieldErrors.note)}
                   onChange={(e) => {
                     setNote(e.target.value);
                     setFieldErrors((prev) => ({ ...prev, note: undefined }));

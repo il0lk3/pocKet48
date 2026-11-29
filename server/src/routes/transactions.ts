@@ -7,6 +7,8 @@ import {
   validateTransactionDate,
   validateCategoryMatch,
   validateNote,
+  validateHighValueExpenseNote,
+  validateDailyExpenseCap,
 } from '../utils/transactionValidation';
 import { validateMonthParam } from '../utils/summaryCalculation';
 import { formatTransactionsCsv } from '../utils/csvExport';
@@ -15,6 +17,26 @@ export const transactionsRouter = Router();
 
 // Transactions routes require authenticated USER (AC-05-03, BR-07)
 transactionsRouter.use(requireRole(['USER']));
+
+// Lab 7 CR-L7-01 (BR-01b): Indexed per-user daily cumulative EXPENSE sum in exact BigInt satang
+async function getDailyExpenseSumSatang(
+  userId: string,
+  transactionDate: string,
+  excludeTransactionId?: string
+): Promise<bigint> {
+  const aggregate = await prisma.transaction.aggregate({
+    where: {
+      userId,
+      type: TransactionType.EXPENSE,
+      transactionDate,
+      ...(excludeTransactionId ? { id: { not: excludeTransactionId } } : {}),
+    },
+    _sum: {
+      amountSatang: true,
+    },
+  });
+  return aggregate._sum.amountSatang ?? 0n;
+}
 
 function buildTransactionFilterWhere(
   userId: string,
@@ -293,7 +315,7 @@ transactionsRouter.post('/', async (req: Request, res: Response) => {
       });
     }
 
-    // 5. Validate Note
+    // 5. Validate Note & Lab 7 BR-01a High-Value Expense Audit Note
     const noteValidation = validateNote(note);
     if (!noteValidation.valid) {
       return res.status(400).json({
@@ -302,6 +324,41 @@ transactionsRouter.post('/', async (req: Request, res: Response) => {
           message: noteValidation.error || 'Invalid note.',
         },
       });
+    }
+
+    const auditNoteValidation = validateHighValueExpenseNote(
+      type,
+      amountValidation.value.amountSatang,
+      noteValidation.value ?? null
+    );
+    if (!auditNoteValidation.valid) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: auditNoteValidation.error || 'Audit note required for high-value expense.',
+        },
+      });
+    }
+
+    // 5b. Lab 7 BR-01b: Per-User Daily Cumulative Expense Cap (50,000.00 THB / day)
+    if (type === TransactionType.EXPENSE) {
+      const existingDayExpenseSatang = await getDailyExpenseSumSatang(
+        req.user!.id,
+        dateValidation.value
+      );
+      const dailyCapValidation = validateDailyExpenseCap(
+        existingDayExpenseSatang,
+        amountValidation.value.amountSatang,
+        dateValidation.value
+      );
+      if (!dailyCapValidation.valid) {
+        return res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: dailyCapValidation.error || 'Daily expense limit exceeded.',
+          },
+        });
+      }
     }
 
     // 6. Create Transaction (Integer satang storage per D-03 / NFR-07)
@@ -420,7 +477,7 @@ transactionsRouter.put('/:id', async (req: Request, res: Response) => {
       });
     }
 
-    // 6. Validate Note
+    // 6. Validate Note & Lab 7 BR-01a High-Value Expense Audit Note
     const noteValidation = validateNote(note);
     if (!noteValidation.valid) {
       return res.status(400).json({
@@ -429,6 +486,42 @@ transactionsRouter.put('/:id', async (req: Request, res: Response) => {
           message: noteValidation.error || 'Invalid note.',
         },
       });
+    }
+
+    const auditNoteValidation = validateHighValueExpenseNote(
+      type,
+      amountValidation.value.amountSatang,
+      noteValidation.value ?? null
+    );
+    if (!auditNoteValidation.valid) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: auditNoteValidation.error || 'Audit note required for high-value expense.',
+        },
+      });
+    }
+
+    // 6b. Lab 7 BR-01b: Per-User Daily Cumulative Expense Cap with F-07 Self-Exclusion (id != existing.id)
+    if (type === TransactionType.EXPENSE) {
+      const otherDayExpenseSatang = await getDailyExpenseSumSatang(
+        req.user!.id,
+        dateValidation.value,
+        existing.id
+      );
+      const dailyCapValidation = validateDailyExpenseCap(
+        otherDayExpenseSatang,
+        amountValidation.value.amountSatang,
+        dateValidation.value
+      );
+      if (!dailyCapValidation.valid) {
+        return res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: dailyCapValidation.error || 'Daily expense limit exceeded.',
+          },
+        });
+      }
     }
 
     // 7. Persist update atomically (integer satang storage per D-03 / NFR-07)

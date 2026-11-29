@@ -1,6 +1,6 @@
 # Requirements Traceability Matrix: Pocket48
 
-**Version:** 2.3 (Pre-Implementation Lab 7 Contract Revision for `CR-L7-01` / Issue `#112`)  
+**Version:** 2.4 (Lab 7 `CR-L7-01` / `#112` Implemented & Verified — `BR-01a` + `BR-01b`)  
 **Requirement Reference:** [`docs/srs.md`](./srs.md) (`v1.2`)  
 **Feature Inventory:** [`docs/features.md`](./features.md) (`v1.1`)  
 **Deployed Release Candidate:** Tag `deliverable2-rc` (`main @ 6c1efc6cdd7a95c4fbf210dedfce3da017552bde`, Cloud Run `s90606c10-00011-l7n`, [Deploy Run `#46269376073`](https://github.com/il0lk3/pocKet48/actions/runs/46269376073))  
@@ -40,7 +40,7 @@
 
 | Requirement | Feature | Sprint | AC / NFR Verification | Planned Test | Actual File/Test or Measurement | Result & Tested Version |
 |---|---|:---:|---|---|---|---|
-| **BR-01** | `F-02`, `F-07` | 1–2, Lab 7 | `AC-02-02`, `AC-07-03`, `AC-02-05`–`AC-02-08` (amount `0.01`..`9999999.99`, max 2 decimals; `BR-01a` high-value `EXPENSE >= 10,000` audit note; `BR-01b` `50,000/day` per-user `EXPENSE` cap) | `TEST-05`, `TEST-23`, `TEST-67`–`TEST-73` | `server/src/tests/transactions_create.test.ts`; `server/src/tests/transactions_manage.test.ts`; `server/src/tests/lab7_expense_policy.test.ts` *(planned)*; `client/src/__tests__/Lab7ExpensePolicy.test.tsx` *(planned)* | **PASS** (`BR-01` baseline `6c1efc6`); `BR-01a`/`BR-01b` **Contracted (`#112`, pending TDD)** |
+| **BR-01** | `F-02`, `F-07` | 1–2, Lab 7 | `AC-02-02`, `AC-07-03`, `AC-02-05`–`AC-02-08` (amount `0.01`..`9999999.99`, max 2 decimals; `BR-01a` high-value `EXPENSE >= 10,000` audit note; `BR-01b` `50,000/day` per-user `EXPENSE` cap) | `TEST-05`, `TEST-23`, `TEST-67`–`TEST-73` | `server/src/tests/transactions_create.test.ts`; `server/src/tests/transactions_manage.test.ts`; `server/src/tests/lab7_expense_policy.test.ts`; `client/src/__tests__/Lab7ExpensePolicy.test.tsx` | **PASS** — Lab 7 `CR-L7-01` (`#112`, `16` server / `81` passed, `12` client / `33` passed) |
 | **BR-02** | `F-02`, `F-07`, `F-10` | 1–2 | `AC-02-03`, `AC-07-02`, `AC-07-03`, `AC-10-03` (category type match & active check; `D-07` unchanged edit) | `TEST-06`, `TEST-22`, `TEST-23`, `TEST-42`, `TEST-53` | `server/src/tests/transactions_create.test.ts`; `transactions_manage.test.ts`; `categories_lifecycle.test.ts`; `sprint2_integration.test.ts` | **PASS** — `deliverable2-rc` (`6c1efc6`) |
 | **BR-03** | `F-02`, `F-07` | 1–2 | `AC-02-04`, `AC-07-03` (valid `YYYY-MM-DD`, not later than today in `Asia/Bangkok`) | `TEST-07`, `TEST-23` | `server/src/tests/transactions_create.test.ts`; `server/src/tests/transactions_manage.test.ts` | **PASS** — `deliverable2-rc` (`6c1efc6`) |
 | **BR-04** | `F-03`, `F-05`, `F-07`–`F-09`, `F-13`, `F-14` | 1–3 | `AC-05-02`, `AC-07-04`, `AC-08-05`, `AC-09-04`, `AC-13-05`, `AC-14-01` (strict per-user ownership isolation -> `404`) | `TEST-09`, `TEST-24`, `TEST-33`, `TEST-37`, `TEST-59`, `TEST-60` | `server/src/tests/transactions_list.test.ts`, `transactions_manage.test.ts`, `transactions_filter.test.ts`, `summary.test.ts`, `budgets.test.ts`, `transactions_export.test.ts` | **PASS** — `deliverable2-rc` (`6c1efc6`) |

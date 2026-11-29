@@ -96,8 +96,8 @@ describe('Lab 7 CR-L7-01 (#112) UI: High-Value Expense Audit Note & Daily Cap Me
 
     // Wait for form & Daily Expense Cap meter showing 40,000.00 used / 10,000.00 remaining out of 50,000.00
     await screen.findByText(/Daily Expense Cap/i);
-    expect(screen.getByText(/40,000\.00/)).toBeInTheDocument();
-    expect(screen.getByText(/10,000\.00/)).toBeInTheDocument();
+    await screen.findByText(/40,000\.00/);
+    expect(screen.getByText('฿10,000.00')).toBeInTheDocument();
     expect(screen.getByText(/50,000\.00/)).toBeInTheDocument();
 
     // Enter high-value expense >= 10,000.00 THB with empty note
