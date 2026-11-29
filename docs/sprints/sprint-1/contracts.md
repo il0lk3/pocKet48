@@ -1,6 +1,6 @@
 # Sprint 1 Engineering Contracts: Pocket48
 
-Version 1.2. Sprint: 1. Target Checkpoint: Deliverable 1 (8 Nov 2026).  
+Version 1.3 (Updated for Lab 7 Adaptive Maintenance — `CR-L7-01` / Issue `#112`). Sprint: 1 (Maintained in Lab 7).  
 Project: Pocket48 — Personal Money and Expense Logging System.
 
 ---
@@ -13,6 +13,7 @@ Project: Pocket48 — Personal Money and Expense Logging System.
 | 1.0 | 14 Nov 2026 | @il0lk3 / @Achikan | Added revision history, completed 1:1 AC-to-STS mappings (TEST-01 to TEST-18), documented known limitations | Issue #3 review before coding | PR #25 (`b3372c3`) |
 | 1.1 | 14 Nov 2026 | @il0lk3 / @Achikan | Added AC-04-04 & TEST-19 for FR-07 (list active categories); added explicit UI Behavior and Data/Schema layer specs for F-01 to F-06; documented deploy test stubs safety fix | Address peer review feedback (#pullrequestreview-5903268670, Rubric 3.2 & 3.5) | PR #25 |
 | 1.2 | 15 Nov 2026 | @il0lk3 / @Achikan | Documented Pocket48 Pastel Idol Theme UI/UX enhancements (F-01 password visibility toggle & brand highlight, F-02 interactive Grand Calendar Picker, F-03 custom 3D wallet empty state & KPI summary cards, and Ambiance Switcher) | UI/UX polish & sprint design system alignment | PR #34 |
+| 1.3 | 29 Nov 2026 | @il0lk3 / Pending @Achikan | Extended `F-02` (`FR-04` / `BR-01`) with `BR-01a` (mandatory trimmed note `5..200` chars for `EXPENSE >= 10,000.00 THB`) and `BR-01b` (per-user `50,000.00 THB/day` cumulative `EXPENSE` cap); added `AC-02-05`–`AC-02-08`, STS `TEST-67`–`TEST-73`, and documented legitimate `TEST-05` upper-bound `INCOME` revision prior to implementation | Lab 7 Adaptive Maintenance `CR-L7-01` (`#112`) | Contract PR (pre-code) |
 
 ---
 
@@ -51,7 +52,8 @@ Project: Pocket48 — Personal Money and Expense Logging System.
   * "New Transaction" modal / page at `/transactions/new` (accessible to User role).
   * Form controls: Type toggle (`EXPENSE` default / `INCOME`), Category select dropdown (filtered by selected Type, showing only active categories), Amount input (decimal, max 2 decimals, step `0.01`), Transaction Date picker (default today, max date = today in Asia/Bangkok), and Note textarea (optional, max 200 chars).
   * Transaction Date picker is powered by an interactive oversized `GrandCalendarPicker` with English month navigation (`November 2026`), weekday headers (`Sun`..`Sat`), quick shortcut chips (`Today`, `Yesterday`), and visually disabled future dates enforcing BR-03 at the UI interaction level.
-  * Client-side validation provides instant feedback preventing submission of negative/zero amounts, future dates, or empty categories.
+  * **Lab 7 `CR-L7-01` (`BR-01a` / `BR-01b`) UI Behavior:** Displays a live **Daily Expense Cap (`฿50,000.00 / day`)** summary meter showing current same-day `EXPENSE` spent and remaining allowance for the chosen `transactionDate`. Whenever `type === 'EXPENSE'` and amount `>= 10,000.00`, the Note label dynamically shows a required badge (`min 5 chars`) and client-side validation blocks empty/short notes before submit.
+  * Client-side validation provides instant feedback preventing submission of negative/zero amounts, future dates, empty categories, or missing high-value expense notes; server-side `400 VALIDATION_ERROR` responses (including daily cap breaches) display cleanly in `role="alert"`.
   * On submit success, modal closes, toast notification confirms creation, and transactions table refreshes.
 * **API Specification:**
   * `POST /api/transactions`
@@ -72,9 +74,13 @@ Project: Pocket48 — Personal Money and Expense Logging System.
   * Constraints: Integer satang storage eliminates IEEE 754 floating-point errors (D-03); composite index `[userId, transactionDate DESC]`.
 * **Acceptance Criteria:**
   * **AC-02-01 (Valid Transaction):** When a user submits an expense with a positive amount (e.g. 120.50), active EXPENSE category, and date $\le$ today, it is saved and stored as `12050` satang.
-  * **AC-02-02 (Amount Boundary Rejection):** Submitting an amount $\le 0$ or $> 9,999,999.99$ or having $> 2$ decimal places returns HTTP 400 Bad Request.
+  * **AC-02-02 (Amount Boundary Rejection):** Submitting an amount $\le 0$ or $> 9,999,999.99$ or having $> 2$ decimal places returns HTTP 400 Bad Request (`BR-01`; single-transaction upper bound `9,999,999.99 THB` continues to apply to `INCOME`, while `EXPENSE` is further capped at `50,000.00 THB/day` under `BR-01b`).
   * **AC-02-03 (Category Type Mismatch):** Submitting an EXPENSE with an INCOME category ID returns HTTP 400 Bad Request.
   * **AC-02-04 (Future Date Rejection):** Submitting a date later than today in Asia/Bangkok time returns HTTP 400 Bad Request.
+  * **AC-02-05 (High-Value Expense Audit Note — Lab 7 `BR-01a`):** Submitting an `EXPENSE` with `amount >= 10,000.00 THB` (`>= 1,000,000` satang) and an empty, whitespace-only, or `< 5`-character trimmed `note` returns HTTP 400 `VALIDATION_ERROR` with zero DB write and unchanged balance. An `EXPENSE` of `9,999.99 THB` without a note, an `EXPENSE` of `10,000.00 THB` with a `>= 5`-char trimmed note, and an `INCOME` `>= 10,000.00 THB` without a note all return HTTP 201 Created.
+  * **AC-02-06 (Per-User Daily Cumulative Expense Cap — Lab 7 `BR-01b`):** Submitting an `EXPENSE` whose `BigInt` satang sum with the calling user's existing `EXPENSE` rows on the same `transactionDate` equals `50,000.00 THB` (`5,000,000` satang) succeeds (`201 Created`). Any `EXPENSE` causing the cumulative same-day sum to exceed `50,000.00 THB` (e.g., `50,000.01 THB` = `5,000,001` satang) is rejected with HTTP 400 `VALIDATION_ERROR` stating exact remaining daily allowance, zero DB write, and unchanged balance. `INCOME` transactions and other calendar dates are unaffected.
+  * **AC-02-07 (Edit Self-Exclusion & Cross-User Isolation — Lab 7 `BR-01a`/`BR-01b` + `F-07`):** Editing an existing transaction via `PUT /api/transactions/:id` enforces `BR-01a` and `BR-01b` while excluding `existing.id` from the same-day sum so valid edits do not double-count. User A reaching the `50,000.00 THB` daily cap never blocks User B on the same date (`BR-04`); `401` (unauthenticated), `403` (Administrator), and `404` (foreign user) remain enforced.
+  * **AC-02-08 (UI High-Value Note & Daily Cap Meter — Lab 7 `NFR-06`):** On `/transactions/new` and `/transactions/:id/edit`, selecting `EXPENSE` renders the live `฿50,000.00 / day` allowance meter, marks Note as required (`min 5 chars`) when amount `>= 10,000.00`, validates client-side, and displays backend cap-breach messages in `role="alert"`.
 
 ---
 
@@ -170,7 +176,7 @@ Project: Pocket48 — Personal Money and Expense Logging System.
 | **TEST-02** | AC-01-02 | Integration (API) | Seeded user exists | POST `/api/auth/login` with incorrect password | 401 Unauthorized, generic error message |
 | **TEST-03** | AC-01-03 | Integration (API) | Logged-in session exists | POST `/api/auth/logout`, then GET `/api/auth/me` | 401 Unauthorized on subsequent request |
 | **TEST-04** | AC-02-01 | Unit / API | User logged in, category "Food" (EXPENSE) exists | POST `/api/transactions` with amount `120.50`, valid date | 201 Created, stored in DB with `amountSatang: 12050` |
-| **TEST-05** | AC-02-02 | Unit (Domain) | Boundary inputs: `0`, `-10`, `0.001`, `10000000` | Call transaction validation function | Rejection with specific validation error for each boundary |
+| **TEST-05** | AC-02-02 | Unit & API | Boundary inputs: `0`, `-10`, `0.001`, `10000000`, `0.01`, `9999999.99` *(v1.3 Lab 7 note: upper-bound `9,999,999.99` API check uses `INCOME` because `EXPENSE` is capped at `50,000.00/day` under `BR-01b`)* | Validate boundaries & POST `/api/transactions` | Rejection (`400`) on invalid bounds; `0.01` `EXPENSE` & `9,999,999.99` `INCOME` accepted (`201`) |
 | **TEST-06** | AC-02-03 | Integration (API) | Category "Salary" (INCOME) exists | POST `/api/transactions` with type `EXPENSE` and Salary category | 400 Bad Request (Type mismatch) |
 | **TEST-07** | AC-02-04 | Unit (Domain) | Tomorrow's date in Asia/Bangkok | Call transaction validation function | 400 Bad Request (Future date rejected) |
 | **TEST-08** | AC-03-01 | Integration (API) | User has transactions on 2026-11-01 and 2026-11-05 | GET `/api/transactions` | 200 OK, 2026-11-05 appears before 2026-11-01 |
@@ -185,6 +191,13 @@ Project: Pocket48 — Personal Money and Expense Logging System.
 | **TEST-17** | AC-05-01 | Integration (Security) | No session cookie provided | GET `/api/transactions`, GET `/api/categories` | 401 Unauthorized for all protected routes |
 | **TEST-18** | AC-06-02 | Repository (Hygiene) | Git repository working tree | Scan repository files for `.env`, passwords, or secret keys | Zero leaks detected; `.env.example` contains only placeholders |
 | **TEST-19** | AC-04-04 | Integration (API) | Signed in as User or Administrator; DB contains active and inactive categories | GET `/api/categories` | 200 OK, returns active categories only; inactive categories excluded |
+| **TEST-67** | AC-02-05 | Unit & API (Lab 7) | Signed-in `USER`; `EXPENSE` boundaries `9,999.99` (no note), `10,000.00` (empty / `"   "` / `"abcd"` / `"Rent!"`), `INCOME` `10,000.00` (no note) | Call `validateHighValueExpenseNote()` & POST `/api/transactions` | `9,999.99` `EXPENSE`, `10,000.00` `EXPENSE` + 5-char note, and `10,000.00` `INCOME` return `201`; invalid `10,000.00` `EXPENSE` notes return `400 VALIDATION_ERROR` with 0 DB writes |
+| **TEST-68** | AC-02-06 | Unit & API (Lab 7) | User A has `40,000.00` `EXPENSE` on `2026-11-28` | POST `10,000.00` `EXPENSE` (with note) on `2026-11-28`, then POST `0.01` `EXPENSE` on `2026-11-28` | First returns `201` (exact `5,000,000n` satang); second returns `400 VALIDATION_ERROR` stating remaining `฿0.00`, 0 DB writes, balance unchanged |
+| **TEST-69** | AC-02-06 | Integration (API, Lab 7) | User A at `50,000.00` `EXPENSE` on `2026-11-28` | POST `10,000.00` `EXPENSE` (with note) on `2026-11-27` and POST `100,000.00` `INCOME` on `2026-11-28` | Both return `201 Created` (different-day and `INCOME` exemptions preserved) |
+| **TEST-70** | AC-02-07 | Integration (API, Lab 7) | User A owns `30,000.00` `EXPENSE` on `2026-11-26` | PUT `/api/transactions/:id` updating amount to `45,000.00` (valid note), then to `50,000.01`, then to `15,000.00` with empty note | `45,000.00` returns `200 OK` (self-excluded, no double-count); `50,000.01` & missing high-value note return `400 VALIDATION_ERROR` |
+| **TEST-71** | AC-02-07 | Integration (Security, Lab 7) | User A at `50,000.00` on `2026-11-28`; User B & Admin signed in | User B POSTs `20,000.00` `EXPENSE` (with note) on `2026-11-28`; Admin POSTs `/api/transactions`; unauth POSTs `/api/transactions`; User B GETs User A's tx | User B `201 Created` (isolated cap); Admin `403 Forbidden`; Unauth `401 Unauthorized`; foreign tx `404 Not Found` |
+| **TEST-72** | AC-02-08 | Component (UI, Lab 7) | User opens `/transactions/new` with existing same-day `40,000.00` expense | Enter `EXPENSE` `10,000.00` with empty note and submit; check Daily Expense Cap meter | Shows `฿40,000.00 / ฿50,000.00` used (`฿10,000.00` left), marks Note required, blocks empty high-value note inline without calling API |
+| **TEST-73** | AC-02-08 | Component (UI, Lab 7) | Server returns `400 VALIDATION_ERROR` daily-cap breach | Submit valid-note expense exceeding daily cap | Renders server daily-cap error banner cleanly inside `role="alert"` |
 
 ### 2.1 Executed AC-to-Test Results Report
 
