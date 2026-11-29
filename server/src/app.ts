@@ -9,6 +9,7 @@ import { categoriesRouter } from './routes/categories';
 import { transactionsRouter } from './routes/transactions';
 import { adminUsersRouter } from './routes/adminUsers';
 import { summaryRouter } from './routes/summary';
+import { budgetsRouter } from './routes/budgets';
 import { authenticateSession } from './middleware/auth';
 
 // BigInt JSON serialization polyfill
@@ -59,6 +60,7 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/transactions', transactionsRouter);
 app.use('/api/admin/users', adminUsersRouter);
 app.use('/api/summary', summaryRouter);
+app.use('/api/budgets', budgetsRouter);
 
 // Catch-all JSON 404 for unknown /api/* routes or unsupported HTTP methods (DEF-05 / #93)
 app.use('/api', (_req: Request, res: Response) => {

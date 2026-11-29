@@ -61,6 +61,27 @@ export interface CategoryExpenseBreakdown {
   totalSatang: number;
   total: number;
   transactionCount: number;
+  budgetSatang?: number | null;
+  budget?: number | null;
+  remainingSatang?: number | null;
+  overBudget?: boolean;
+}
+
+export interface MonthlyBudget {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  month: string;
+  amount: number;
+  amountSatang: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UpsertBudgetInput {
+  categoryId: string;
+  month: string;
+  amount: number;
 }
 
 export interface MonthlySummary {
@@ -72,6 +93,8 @@ export interface MonthlySummary {
   totalExpenseSatang: number;
   balanceSatang: number;
   expenseByCategory: CategoryExpenseBreakdown[];
+  budgets?: MonthlyBudget[];
+  expenseCategories?: Array<{ id: string; name: string }>;
 }
 
 export interface ApiSuccessResponse<T> {
