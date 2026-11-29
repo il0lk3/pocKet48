@@ -175,7 +175,7 @@ export const AdminCategoriesPage: React.FC = () => {
                 <select
                   id="category-type"
                   name="type"
-                  className="form-input form-select-styled"
+                  className="form-input form-select-styled form-select-hidden"
                   value={type}
                   onChange={(e) => {
                     setType(e.target.value as TransactionType);

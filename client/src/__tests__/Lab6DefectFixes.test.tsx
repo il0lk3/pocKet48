@@ -76,29 +76,25 @@ describe('Lab 6 Frontend Defect Fixes (DEF-02 #90, DEF-03 #91, DEF-04 #92)', () 
       createdAt: '2026-11-29T05:00:00.000Z',
     };
 
-    fetchMock
-      // /api/auth/me
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: demoUser }))
-      // Initial /transactions load
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: activeCategories }))
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: [] }))
-      // /transactions/new load 1
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: activeCategories }))
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: [] }))
-      // Back to /transactions after Cancel
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: activeCategories }))
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: [] }))
-      // /transactions/new load 2 (after Cancel)
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: activeCategories }))
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: [] }))
-      // POST /api/transactions (valid submit)
-      .mockResolvedValueOnce(mockJsonResponse(201, { data: createdTx }))
-      // Back to /transactions after Submit
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: activeCategories }))
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: [createdTx] }))
-      // /transactions/new load 3 (after Submit)
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: activeCategories }))
-      .mockResolvedValueOnce(mockJsonResponse(200, { data: [createdTx] }));
+    let txs: Transaction[] = [];
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/api/auth/me')) {
+        return mockJsonResponse(200, { data: demoUser });
+      }
+      if (url.includes('/api/categories')) {
+        return mockJsonResponse(200, { data: activeCategories });
+      }
+      if (url.includes('/api/transactions') && method === 'POST') {
+        txs = [createdTx];
+        return mockJsonResponse(201, { data: createdTx });
+      }
+      if (url.includes('/api/transactions') && method === 'GET') {
+        return mockJsonResponse(200, { data: txs });
+      }
+      return mockJsonResponse(404, { error: { code: 'NOT_FOUND', message: 'Not found' } });
+    });
 
     const user = userEvent.setup();
     renderWithRouter(['/transactions']);
@@ -142,9 +138,11 @@ describe('Lab 6 Frontend Defect Fixes (DEF-02 #90, DEF-03 #91, DEF-04 #92)', () 
     await user.click(screen.getByRole('button', { name: /save transaction/i }));
 
     // Reopen /transactions/new -> must be reset again
-    const recordLink3 = await screen.findByRole('link', {
-      name: /record transaction/i,
-    });
+    const recordLink3 = (
+      await screen.findAllByRole('link', {
+        name: /record transaction/i,
+      })
+    )[0];
     await user.click(recordLink3);
 
     await waitFor(() => {
