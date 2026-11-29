@@ -93,6 +93,22 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
     void loadData();
   }, [loadData]);
 
+  // DEF-02 (#90): Reset form inputs & validation errors whenever entering /transactions/new
+  const resetFormState = useCallback(() => {
+    setType('EXPENSE');
+    setAmount('');
+    setTransactionDate(todayBangkok);
+    setNote('');
+    setFieldErrors({});
+    setFormError(null);
+  }, [todayBangkok]);
+
+  useEffect(() => {
+    if (isNewMode) {
+      resetFormState();
+    }
+  }, [isNewMode, resetFormState]);
+
   const filteredCategories = useMemo(
     () =>
       categories.filter(
@@ -150,7 +166,7 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
     return {
       totalIncome: (incomeSatang / 100).toFixed(2),
       totalExpense: (expenseSatang / 100).toFixed(2),
-      netBalance: ((incomeSatang - expenseSatang) / 100).toFixed(2),
+      netBalance: (Math.abs(incomeSatang - expenseSatang) / 100).toFixed(2),
       isPositive: incomeSatang >= expenseSatang,
       count: transactions.length,
     };
@@ -247,6 +263,7 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
       };
 
       setTransactions((prev) => [enrichedTransaction, ...prev]);
+      resetFormState();
       navigate('/transactions');
     } catch (err) {
       const message =
@@ -329,7 +346,7 @@ export const TransactionsPage: React.FC<{ isNewMode?: boolean }> = ({
                   summary.isPositive ? 'val-positive' : 'val-negative'
                 }`}
               >
-                {summary.isPositive ? '+' : ''}฿{summary.netBalance}
+                {summary.isPositive ? '+' : '-'}฿{summary.netBalance}
               </div>
               <div className="stat-hint">
                 {summary.count} {summary.count === 1 ? 'transaction' : 'transactions'} logged
