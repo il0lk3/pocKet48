@@ -22,12 +22,21 @@ export interface SummaryTransactionRow {
   };
 }
 
+export interface SummaryBudgetRow {
+  categoryId: string;
+  amountSatang: bigint;
+}
+
 export interface CategoryExpenseBreakdown {
   categoryId: string;
   categoryName: string;
   totalSatang: number;
   total: number;
   transactionCount: number;
+  budgetSatang: number | null;
+  budget: number | null;
+  remainingSatang: number | null;
+  overBudget: boolean;
 }
 
 export interface MonthlySummaryData {
@@ -91,10 +100,16 @@ export function satangToExactNumber(satang: bigint): number {
  */
 export function computeMonthlySummary(
   month: string,
-  rows: SummaryTransactionRow[]
+  rows: SummaryTransactionRow[],
+  budgets: SummaryBudgetRow[] = []
 ): MonthlySummaryData {
   let totalIncomeSatang = 0n;
   let totalExpenseSatang = 0n;
+
+  const budgetByCategory = new Map<string, bigint>();
+  for (const b of budgets) {
+    budgetByCategory.set(b.categoryId, b.amountSatang);
+  }
 
   const byCategory = new Map<
     string,
@@ -129,13 +144,22 @@ export function computeMonthlySummary(
       if (b.totalSatang < a.totalSatang) return -1;
       return a.categoryName.localeCompare(b.categoryName);
     })
-    .map((item) => ({
-      categoryId: item.categoryId,
-      categoryName: item.categoryName,
-      totalSatang: Number(item.totalSatang),
-      total: satangToExactNumber(item.totalSatang),
-      transactionCount: item.transactionCount,
-    }));
+    .map((item) => {
+      const budgetSatangBig = budgetByCategory.get(item.categoryId) ?? null;
+      const overBudget = budgetSatangBig !== null && item.totalSatang > budgetSatangBig;
+      return {
+        categoryId: item.categoryId,
+        categoryName: item.categoryName,
+        totalSatang: Number(item.totalSatang),
+        total: satangToExactNumber(item.totalSatang),
+        transactionCount: item.transactionCount,
+        budgetSatang: budgetSatangBig !== null ? Number(budgetSatangBig) : null,
+        budget: budgetSatangBig !== null ? satangToExactNumber(budgetSatangBig) : null,
+        remainingSatang:
+          budgetSatangBig !== null ? Number(budgetSatangBig - item.totalSatang) : null,
+        overBudget,
+      };
+    });
 
   return {
     month,

@@ -4,10 +4,12 @@ import type {
   Category,
   CreateCategoryInput,
   CreateTransactionInput,
+  MonthlyBudget,
   MonthlySummary,
   Transaction,
   TransactionType,
   UpdateTransactionInput,
+  UpsertBudgetInput,
   User,
 } from '../types/auth';
 
@@ -257,5 +259,30 @@ export const summaryApi = {
         method: 'GET',
       }
     );
+  },
+};
+
+export const budgetsApi = {
+  async listByMonth(month: string): Promise<MonthlyBudget[]> {
+    const result = await apiRequest<MonthlyBudget[]>(
+      `/api/budgets?month=${encodeURIComponent(month)}`,
+      {
+        method: 'GET',
+      }
+    );
+    return Array.isArray(result) ? result : [];
+  },
+
+  async upsert(input: UpsertBudgetInput): Promise<MonthlyBudget> {
+    return apiRequest<MonthlyBudget>('/api/budgets', {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async remove(id: string): Promise<{ id: string; deleted: boolean }> {
+    return apiRequest<{ id: string; deleted: boolean }>(`/api/budgets/${id}`, {
+      method: 'DELETE',
+    });
   },
 };
